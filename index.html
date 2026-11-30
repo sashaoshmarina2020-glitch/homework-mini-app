@@ -35,6 +35,9 @@
       border: 0;
       border-radius: 8px;
     }
+    button:disabled {
+      opacity: 0.6;
+    }
     #result {
       margin-top: 16px;
       white-space: pre-wrap;
@@ -71,24 +74,55 @@
     <p id="result" aria-live="polite"></p>
   </main>
 
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <script>
-    document.getElementById('check').addEventListener('click', function () {
+    const button = document.getElementById('check');
+    const result = document.getElementById('result');
+
+    button.addEventListener('click', async function () {
       const child = document.getElementById('child').value.trim();
       const grade = document.getElementById('grade').value;
       const photo = document.getElementById('photo').files[0];
-      const result = document.getElementById('result');
+      const initData = window.Telegram?.WebApp?.initData;
 
       if (!child || !grade || !photo) {
         result.textContent = 'Заполни все поля и выбери картинку.';
         return;
       }
 
-      result.textContent =
-        'Форма работает!\n' +
-        'Псевдоним: ' + child + '\n' +
-        'Класс: ' + grade + '\n' +
-        'Файл: ' + photo.name + '\n\n' +
-        'Данные пока не отправлены.';
+      if (!initData) {
+        result.textContent = 'Открой приложение через меню Telegram.';
+        return;
+      }
+
+      button.disabled = true;
+      result.textContent = 'Проверяем данные…';
+
+      try {
+        const response = await fetch('/api/submit', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            initData: initData,
+            nickname: child,
+            grade: grade
+          })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(data.error || 'Не удалось проверить данные');
+        }
+
+        result.textContent =
+          'Сервер работает! Данные Telegram проверены.\n' +
+          'Фото пока не отправлено и не сохранено.';
+      } catch (error) {
+        result.textContent = 'Ошибка: ' + error.message;
+      } finally {
+        button.disabled = false;
+      }
     });
   </script>
 </body>
