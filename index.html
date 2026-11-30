@@ -1,28 +1,95 @@
-<form id="homework-form">
-  <label for="child">Псевдоним ребёнка</label>
-  <input id="child" required maxlength="50"
-         placeholder="Например, Ученик 1">
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Проверка домашнего задания</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f4f6fa;
+      padding: 20px;
+    }
+    main {
+      max-width: 480px;
+      margin: auto;
+      background: white;
+      padding: 24px;
+      border-radius: 16px;
+    }
+    label {
+      display: block;
+      margin-top: 16px;
+    }
+    input, select, button {
+      box-sizing: border-box;
+      width: 100%;
+      padding: 12px;
+      font-size: 16px;
+      margin-top: 6px;
+    }
+    button {
+      margin-top: 20px;
+      background: #2563eb;
+      color: white;
+      border: 0;
+      border-radius: 8px;
+    }
+    #result {
+      margin-top: 16px;
+      white-space: pre-wrap;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Проверка домашнего задания</h1>
 
-  <label for="grade">Класс</label>
-  <select id="grade" required>
-    <option value="">Выберите класс</option>
-    <option>1 класс</option>
-    <option>2 класс</option>
-    <option>3 класс</option>
-    <option>4 класс</option>
-    <option>5 класс</option>
-    <option>6 класс</option>
-    <option>7 класс</option>
-    <option>8 класс</option>
-    <option>9 класс</option>
-    <option>10 класс</option>
-    <option>11 класс</option>
-  </select>
+    <label for="child">Псевдоним ребёнка</label>
+    <input id="child" maxlength="50" placeholder="Ученик 1">
 
-  <label for="photo">Фото домашнего задания</label>
-  <input id="photo" type="file" accept="image/*" required>
+    <label for="grade">Класс</label>
+    <select id="grade">
+      <option value="">Выберите класс</option>
+      <option>1 класс</option>
+      <option>2 класс</option>
+      <option>3 класс</option>
+      <option>4 класс</option>
+      <option>5 класс</option>
+      <option>6 класс</option>
+      <option>7 класс</option>
+      <option>8 класс</option>
+      <option>9 класс</option>
+      <option>10 класс</option>
+      <option>11 класс</option>
+    </select>
 
-  <button type="submit">Проверить форму</button>
-</form>
+    <label for="photo">Фото задания</label>
+    <input id="photo" type="file" accept="image/*">
 
-<div id="result" aria-live="polite"></div>
+    <button id="check" type="button">Проверить форму</button>
+    <p id="result" aria-live="polite"></p>
+  </main>
+
+  <script>
+    document.getElementById('check').addEventListener('click', function () {
+      const child = document.getElementById('child').value.trim();
+      const grade = document.getElementById('grade').value;
+      const photo = document.getElementById('photo').files[0];
+      const result = document.getElementById('result');
+
+      if (!child || !grade || !photo) {
+        result.textContent = 'Заполни все поля и выбери картинку.';
+        return;
+      }
+
+      result.textContent =
+        'Форма работает!\n' +
+        'Псевдоним: ' + child + '\n' +
+        'Класс: ' + grade + '\n' +
+        'Файл: ' + photo.name + '\n\n' +
+        'Данные пока не отправлены.';
+    });
+  </script>
+</body>
+</html>
