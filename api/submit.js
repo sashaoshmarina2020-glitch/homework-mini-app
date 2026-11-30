@@ -1,189 +1,305 @@
-```javascript
 const crypto = require('crypto');
 
-function verifyTelegram(initData, token) {
-  if (typeof initData !== 'string') return null;
+const SUPABASE_URL = process.env.SUPABASE_URL;
+const SUPABASE_KEY =
+  process.env.SUPABASE_SECRET_KEY ||
+  process.env.SUPABASE_SERVICE_ROLE_KEY;
+const TELEGRAM_BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN;
+
+function send(res, status, data) {
+  return res.status(status).json(data);
+}
+
+function verifyTelegram(initData) {
+  if (!initData || !TELEGRAM_BOT_TOKEN) {
+    return false;
+  }
 
   const params = new URLSearchParams(initData);
-  const hash = params.get('hash') || '';
+  const receivedHash = params.get('hash');
+
+  if (!receivedHash) return false;
+
   params.delete('hash');
 
-  if (!/^[a-f0-9]{64}$/i.test(hash)) return null;
+  const authDate = Number(params.get('auth_date'));
 
-  const data = [...params.entries()]
+  if (!authDate || Date.now() / 1000 - authDate > 86400) {
+    return false;
+  }
+
+  const dataCheckString = [...params.entries()]
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([key, value]) => `${key}=${value}`)
     .join('\n');
 
-  const secret = crypto
+  const secretKey = crypto
     .createHmac('sha256', 'WebAppData')
-    .update(token)
+    .update(TELEGRAM_BOT_TOKEN)
     .digest();
 
-  const expected = crypto
-    .createHmac('sha256', secret)
-    .update(data)
-    .digest();
+  const calculatedHash = crypto
+    .createHmac('sha256', secretKey)
+    .update(dataCheckString)
+    .digest('hex');
 
-  if (!crypto.timingSafeEqual(Buffer.from(hash, 'hex'), expected)) {
-    return null;
+  if (receivedHash.length !== calculatedHash.length) {
+    return false;
   }
 
-  const age = Date.now() / 1000 - Number(params.get('auth_date'));
+  return crypto.timingSafeEqual(
+    Buffer.from(receivedHash, 'hex'),
+    Buffer.from(calculatedHash, 'hex')
+  );
+}
 
-  if (!Number.isFinite(age) || age < -60 || age > 86400) return null;
+function supabaseHeaders(extra = {}) {
+  const headers = {
+    apikey: SUPABASE_KEY,
+    ...extra
+  };
+
+  // Старый JWT service_role требует Authorization.
+  // Новый sb_secret_ ключ передаётся только в apikey.
+  if (
+    !SUPABASE_KEY.startsWith('sb_secret_') &&
+    !SUPABASE_KEY.startsWith('sb_publishable_')
+  ) {
+    headers.Authorization = `Bearer ${SUPABASE_KEY}`;
+  }
+
+  return headers;
+}
+
+async function supabaseRequest(path, options = {}) {
+  const response = await fetch(
+    `${SUPABASE_URL.replace(/\/$/, '')}${path}`,
+    {
+      ...options,
+      headers: supabaseHeaders(options.headers || {})
+    }
+  );
+
+  const text = await response.text();
+
+  let data;
 
   try {
-    const user = JSON.parse(params.get('user'));
-    return Number.isSafeInteger(user.id) ? user.id : null;
+    data = text ? JSON.parse(text) : null;
   } catch {
-    return null;
+    data = text;
   }
+
+  if (!response.ok) {
+    console.error('Supabase error:', response.status, data);
+
+    const details =
+      typeof data === 'string'
+        ? data
+        : data?.message || data?.hint || data?.details || JSON.stringify(data);
+
+    throw new Error(
+      `Supabase HTTP ${response.status}: ${details}`
+    );
+  }
+
+  return data;
 }
 
 module.exports = async function handler(req, res) {
-  res.setHeader('Cache-Control', 'no-store');
-
   if (req.method !== 'POST') {
-    return res.status(405).json({ error: 'Метод не поддерживается' });
-  }
-
-  const token = process.env.TELEGRAM_BOT_TOKEN;
-  const url = process.env.SUPABASE_URL;
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-
-  if (!token || !url || !key) {
-    return res.status(500).json({ error: 'Не настроены переменные сервера' });
-  }
-
-  const { initData, nickname, grade, photo, photoType } = req.body || {};
-  const telegramId = verifyTelegram(initData, token);
-
-  if (!telegramId) {
-    return res.status(401).json({ error: 'Открой приложение заново в Telegram' });
-  }
-
-  if (
-    typeof nickname !== 'string' ||
-    !nickname.trim() ||
-    nickname.trim().length > 50 ||
-    typeof grade !== 'string' ||
-    !/^(?:[1-9]|10|11) класс$/.test(grade) ||
-    photoType !== 'image/jpeg' ||
-    typeof photo !== 'string' ||
-    photo.length > 2000000 ||
-    !/^[A-Za-z0-9+/]+={0,2}$/.test(photo)
-  ) {
-    return res.status(400).json({ error: 'Проверь данные формы' });
-  }
-
-  const image = Buffer.from(photo, 'base64');
-
-  if (
-    image.length > 1500000 ||
-    image.length < 3 ||
-    image[0] !== 0xff ||
-    image[1] !== 0xd8 ||
-    image[2] !== 0xff
-  ) {
-    return res.status(400).json({ error: 'Выбери другое фото до 1,5 МБ' });
-  }
-
-  const base = url.replace(/\/+$/, '');
-  const headers = {
-    apikey: key,
-    'Content-Type': 'application/json'
-  };
-
-  if (!key.startsWith('sb_')) {
-    headers.Authorization = `Bearer ${key}`;
-  }
-
-  let stage = 'parents';
-
-  async function request(path, options = {}) {
-    const response = await fetch(`${base}${path}`, {
-      ...options,
-      headers: { ...headers, ...(options.headers || {}) }
-    });
-
-    if (!response.ok) {
-      const details = await response.text();
-
-      console.error('Supabase error:', {
-        stage,
-        status: response.status,
-        details
-      });
-
-      const error = new Error(details);
-      error.httpStatus = response.status;
-      error.details = details;
-      throw error;
-    }
-
-    return response;
-  }
-
-  async function insert(table, body) {
-    stage = table;
-
-    const response = await request(`/rest/v1/${table}`, {
-      method: 'POST',
-      headers: { Prefer: 'return=representation' },
-      body: JSON.stringify(body)
-    });
-
-    const rows = await response.json();
-
-    if (!rows[0]?.id) throw new Error('Не получен ID записи');
-
-    return rows[0];
+    return send(res, 405, { error: 'Метод не поддерживается' });
   }
 
   try {
-    const lookup = await request(
-      `/rest/v1/parents?telegram_id=eq.${telegramId}&select=id`
-    );
+    if (!SUPABASE_URL || !SUPABASE_KEY || !TELEGRAM_BOT_TOKEN) {
+      console.error('Не заданы переменные окружения');
 
-    const parents = await lookup.json();
-    let parent = parents[0];
-
-    if (!parent) {
-      parent = await insert('parents', { telegram_id: telegramId });
+      return send(res, 500, {
+        error: 'Не настроены переменные сервера'
+      });
     }
 
-    const child = await insert('children', {
-      parent_id: parent.id,
-      nickname: nickname.trim(),
-      grade
+    const {
+      initData,
+      nickname,
+      grade,
+      photo
+    } = req.body || {};
+
+    // Проверяем Telegram
+    if (!verifyTelegram(initData)) {
+      return send(res, 401, {
+        error: 'Не удалось подтвердить Telegram. Закройте приложение и откройте его снова.'
+      });
+    }
+
+    // Получаем Telegram ID родителя
+    const telegramParams = new URLSearchParams(initData);
+    const telegramUser = JSON.parse(
+      telegramParams.get('user') || '{}'
+    );
+
+    if (!telegramUser.id) {
+      return send(res, 401, {
+        error: 'Не удалось определить пользователя Telegram'
+      });
+    }
+
+    // Проверяем данные формы
+    if (
+      typeof nickname !== 'string' ||
+      !nickname.trim() ||
+      nickname.length > 50
+    ) {
+      return send(res, 400, {
+        error: 'Укажите имя ребёнка'
+      });
+    }
+
+    if (
+      typeof grade !== 'string' ||
+      !/^(?:[1-9]|10|11) класс$/.test(grade)
+    ) {
+      return send(res, 400, {
+        error: 'Выберите класс'
+      });
+    }
+
+    if (
+      typeof photo !== 'string' ||
+      photo.length < 100 ||
+      photo.length > 2500000 ||
+      !/^[A-Za-z0-9+/]+={0,2}$/.test(photo)
+    ) {
+      return send(res, 400, {
+        error: 'Фотография отсутствует или имеет неверный формат'
+      });
+    }
+
+    const photoBuffer = Buffer.from(photo, 'base64');
+
+    if (!photoBuffer.length || photoBuffer.length > 1800000) {
+      return send(res, 400, {
+        error: 'Фотография слишком большая'
+      });
+    }
+
+    // 1. Ищем родителя
+    const telegramId = String(telegramUser.id);
+
+    const parents = await supabaseRequest(
+      `/rest/v1/parents?telegram_id=eq.${encodeURIComponent(telegramId)}&select=id`
+    );
+
+    let parentId;
+
+    if (parents && parents.length > 0) {
+      parentId = parents[0].id;
+    } else {
+      const newParents = await supabaseRequest(
+        '/rest/v1/parents',
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Prefer: 'return=representation'
+          },
+          body: JSON.stringify({
+            telegram_id: telegramId
+          })
+        }
+      );
+
+      parentId = newParents?.[0]?.id;
+    }
+
+    if (!parentId) {
+      throw new Error('Не удалось создать запись родителя');
+    }
+
+    // 2. Ищем ребёнка
+    const children = await supabaseRequest(
+      `/rest/v1/children?parent_id=eq.${encodeURIComponent(parentId)}&nickname=eq.${encodeURIComponent(nickname.trim())}&grade=eq.${encodeURIComponent(grade)}&select=id`
+    );
+
+    let childId;
+
+    if (children && children.length > 0) {
+      childId = children[0].id;
+    } else {
+      const newChildren = await supabaseRequest(
+        '/rest/v1/children',
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Prefer: 'return=representation'
+          },
+          body: JSON.stringify({
+            parent_id: parentId,
+            nickname: nickname.trim(),
+            grade: grade
+          })
+        }
+      );
+
+      childId = newChildren?.[0]?.id;
+    }
+
+    if (!childId) {
+      throw new Error('Не удалось сохранить данные ребёнка');
+    }
+
+    // 3. Загружаем фотографию
+    const fileName =
+      `${childId}/${Date.now()}-${crypto.randomBytes(6).toString('hex')}.jpg`;
+
+    const uploadResult = await supabaseRequest(
+      `/storage/v1/object/homework-photos/${fileName
+        .split('/')
+        .map(encodeURIComponent)
+        .join('/')}`,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'image/jpeg',
+          'x-upsert': 'false'
+        },
+        body: photoBuffer
+      }
+    );
+
+    // 4. Сохраняем задание
+    const submissions = await supabaseRequest(
+      '/rest/v1/homework_submissions',
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Prefer: 'return=representation'
+        },
+        body: JSON.stringify({
+          child_id: childId,
+          subject: 'Математика',
+          photo_path: fileName,
+          status: 'new'
+        })
+      }
+    );
+
+    return send(res, 200, {
+      success: true,
+      message: 'Задание успешно сохранено',
+      submissionId: submissions?.[0]?.id
     });
-
-    stage = 'storage';
-
-    const path = `${parent.id}/${crypto.randomUUID()}.jpg`;
-
-    await request(`/storage/v1/object/homework-photos/${path}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'image/jpeg' },
-      body: image
-    });
-
-    await insert('homework_submissions', {
-      child_id: child.id,
-      photo_path: path
-    });
-
-    return res.status(200).json({ ok: true });
 
   } catch (error) {
-    console.error('Submit failed:', stage, error.httpStatus, error.details);
+    console.error('Submit failed:', error.message);
 
-    return res.status(500).json({
-      error: `Не удалось сохранить данные: ${stage}`,
-      details: error.details || error.message,
-      httpStatus: error.httpStatus || null
+    return send(res, 500, {
+      error: 'Не удалось сохранить данные',
+      details: error.message
     });
   }
 };
-```
