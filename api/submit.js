@@ -1,3 +1,4 @@
+```javascript
 const crypto = require('crypto');
 
 function verifyTelegram(initData, token) {
@@ -10,15 +11,17 @@ function verifyTelegram(initData, token) {
   if (!/^[a-f0-9]{64}$/i.test(hash)) return null;
 
   const data = [...params.entries()]
-    .sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0)
+    .sort(([a], [b]) => a.localeCompare(b))
     .map(([key, value]) => `${key}=${value}`)
     .join('\n');
 
-  const secret = crypto.createHmac('sha256', 'WebAppData')
+  const secret = crypto
+    .createHmac('sha256', 'WebAppData')
     .update(token)
     .digest();
 
-  const expected = crypto.createHmac('sha256', secret)
+  const expected = crypto
+    .createHmac('sha256', secret)
     .update(data)
     .digest();
 
@@ -28,15 +31,11 @@ function verifyTelegram(initData, token) {
 
   const age = Date.now() / 1000 - Number(params.get('auth_date'));
 
-  if (!Number.isFinite(age) || age < -60 || age > 86400) {
-    return null;
-  }
+  if (!Number.isFinite(age) || age < -60 || age > 86400) return null;
 
   try {
     const user = JSON.parse(params.get('user'));
-    return Number.isSafeInteger(user.id) && user.id > 0
-      ? user.id
-      : null;
+    return Number.isSafeInteger(user.id) ? user.id : null;
   } catch {
     return null;
   }
@@ -54,16 +53,14 @@ module.exports = async function handler(req, res) {
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
   if (!token || !url || !key) {
-    return res.status(500).json({ error: 'Не настроен сервер' });
+    return res.status(500).json({ error: 'Не настроены переменные сервера' });
   }
 
   const { initData, nickname, grade, photo, photoType } = req.body || {};
   const telegramId = verifyTelegram(initData, token);
 
   if (!telegramId) {
-    return res.status(401).json({
-      error: 'Открой приложение заново в Telegram'
-    });
+    return res.status(401).json({ error: 'Открой приложение заново в Telegram' });
   }
 
   if (
@@ -89,13 +86,10 @@ module.exports = async function handler(req, res) {
     image[1] !== 0xd8 ||
     image[2] !== 0xff
   ) {
-    return res.status(400).json({
-      error: 'Выбери другое фото размером до 1,5 МБ'
-    });
+    return res.status(400).json({ error: 'Выбери другое фото до 1,5 МБ' });
   }
 
-  const base = url.replace(/\/$/, '');
-
+  const base = url.replace(/\/+$/, '');
   const headers = {
     apikey: key,
     'Content-Type': 'application/json'
@@ -110,15 +104,21 @@ module.exports = async function handler(req, res) {
   async function request(path, options = {}) {
     const response = await fetch(`${base}${path}`, {
       ...options,
-      headers: {
-        ...headers,
-        ...(options.headers || {})
-      }
+      headers: { ...headers, ...(options.headers || {}) }
     });
 
     if (!response.ok) {
-      const error = new Error(`HTTP ${response.status}`);
+      const details = await response.text();
+
+      console.error('Supabase error:', {
+        stage,
+        status: response.status,
+        details
+      });
+
+      const error = new Error(details);
       error.httpStatus = response.status;
+      error.details = details;
       throw error;
     }
 
@@ -136,7 +136,8 @@ module.exports = async function handler(req, res) {
 
     const rows = await response.json();
 
-    if (!rows[0]?.id) throw new Error('Нет ID записи');
+    if (!rows[0]?.id) throw new Error('Не получен ID записи');
+
     return rows[0];
   }
 
@@ -149,9 +150,7 @@ module.exports = async function handler(req, res) {
     let parent = parents[0];
 
     if (!parent) {
-      parent = await insert('parents', {
-        telegram_id: telegramId
-      });
+      parent = await insert('parents', { telegram_id: telegramId });
     }
 
     const child = await insert('children', {
@@ -176,15 +175,15 @@ module.exports = async function handler(req, res) {
     });
 
     return res.status(200).json({ ok: true });
-  } catch (error) {
-    const status = error.httpStatus
-      ? `HTTP ${error.httpStatus}`
-      : 'без HTTP-кода';
 
-    console.error('Submit failed:', stage, status);
+  } catch (error) {
+    console.error('Submit failed:', stage, error.httpStatus, error.details);
 
     return res.status(500).json({
-      error: `Не удалось сохранить данные: ${stage}. ${status}`
+      error: `Не удалось сохранить данные: ${stage}`,
+      details: error.details || error.message,
+      httpStatus: error.httpStatus || null
     });
   }
 };
+```
