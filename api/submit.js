@@ -15,29 +15,36 @@ function verifyTelegram(initData, token) {
     .join('\n');
 
   const secret = crypto.createHmac('sha256', 'WebAppData')
-    .update(token).digest();
+    .update(token)
+    .digest();
 
   const expected = crypto.createHmac('sha256', secret)
-    .update(data).digest('hex');
+    .update(data)
+    .digest();
 
-  if (!crypto.timingSafeEqual(
-    Buffer.from(hash, 'hex'),
-    Buffer.from(expected, 'hex')
-  )) return null;
+  if (!crypto.timingSafeEqual(Buffer.from(hash, 'hex'), expected)) {
+    return null;
+  }
 
   const age = Date.now() / 1000 - Number(params.get('auth_date'));
-  if (!Number.isFinite(age) || age < -60 || age > 86400) return null;
+
+  if (!Number.isFinite(age) || age < -60 || age > 86400) {
+    return null;
+  }
 
   try {
     const user = JSON.parse(params.get('user'));
     return Number.isSafeInteger(user.id) && user.id > 0
-      ? user.id : null;
+      ? user.id
+      : null;
   } catch {
     return null;
   }
 }
 
 module.exports = async function handler(req, res) {
+  res.setHeader('Cache-Control', 'no-store');
+
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Метод не поддерживается' });
   }
@@ -54,7 +61,9 @@ module.exports = async function handler(req, res) {
   const telegramId = verifyTelegram(initData, token);
 
   if (!telegramId) {
-    return res.status(401).json({ error: 'Открой приложение заново в Telegram' });
+    return res.status(401).json({
+      error: 'Открой приложение заново в Telegram'
+    });
   }
 
   if (
@@ -65,6 +74,7 @@ module.exports = async function handler(req, res) {
     !/^(?:[1-9]|10|11) класс$/.test(grade) ||
     photoType !== 'image/jpeg' ||
     typeof photo !== 'string' ||
+    photo.length > 2000000 ||
     !/^[A-Za-z0-9+/]+={0,2}$/.test(photo)
   ) {
     return res.status(400).json({ error: 'Проверь данные формы' });
@@ -72,45 +82,77 @@ module.exports = async function handler(req, res) {
 
   const image = Buffer.from(photo, 'base64');
 
-  if (image.length > 1500000) {
-    return res.status(400).json({ error: 'Фото должно быть меньше 1,5 МБ' });
+  if (
+    image.length > 1500000 ||
+    image.length < 3 ||
+    image[0] !== 0xff ||
+    image[1] !== 0xd8 ||
+    image[2] !== 0xff
+  ) {
+    return res.status(400).json({
+      error: 'Выбери другое фото размером до 1,5 МБ'
+    });
   }
 
   const base = url.replace(/\/$/, '');
+
   const headers = {
     apikey: key,
-    Authorization: `Bearer ${key}`,
     'Content-Type': 'application/json'
   };
 
+  if (!key.startsWith('sb_')) {
+    headers.Authorization = `Bearer ${key}`;
+  }
+
   let stage = 'parents';
 
-  async function insert(table, body, upsert = false) {
-    stage = table;
-    const query = upsert ? '?on_conflict=telegram_id' : '';
-
-    const response = await fetch(`${base}/rest/v1/${table}${query}`, {
-      method: 'POST',
+  async function request(path, options = {}) {
+    const response = await fetch(`${base}${path}`, {
+      ...options,
       headers: {
         ...headers,
-        Prefer: upsert
-          ? 'resolution=merge-duplicates,return=representation'
-          : 'return=representation'
-      },
-      body: JSON.stringify(body)
+        ...(options.headers || {})
+      }
     });
 
     if (!response.ok) {
-      throw new Error(`Database ${table}: HTTP ${response.status}`);
+      const error = new Error(`HTTP ${response.status}`);
+      error.httpStatus = response.status;
+      throw error;
     }
 
-    return (await response.json())[0];
+    return response;
+  }
+
+  async function insert(table, body) {
+    stage = table;
+
+    const response = await request(`/rest/v1/${table}`, {
+      method: 'POST',
+      headers: { Prefer: 'return=representation' },
+      body: JSON.stringify(body)
+    });
+
+    const rows = await response.json();
+
+    if (!rows[0]?.id) throw new Error('Нет ID записи');
+    return rows[0];
   }
 
   try {
-    const parent = await insert('parents', {
-      telegram_id: telegramId
-    }, true);
+    const lookup = await request(
+      `/rest/v1/parents?telegram_id=eq.${telegramId}&select=id`
+    );
+
+    const parents = await lookup.json();
+    let parent = parents[0];
+
+    if (!parent) {
+      parent = await insert('parents', {
+        telegram_id: telegramId
+      });
+    }
 
     const child = await insert('children', {
       parent_id: parent.id,
@@ -119,20 +161,14 @@ module.exports = async function handler(req, res) {
     });
 
     stage = 'storage';
+
     const path = `${parent.id}/${crypto.randomUUID()}.jpg`;
 
-    const upload = await fetch(
-      `${base}/storage/v1/object/homework-photos/${path}`,
-      {
-        method: 'POST',
-        headers: { ...headers, 'Content-Type': 'image/jpeg' },
-        body: image
-      }
-    );
-
-    if (!upload.ok) {
-      throw new Error(`Storage: HTTP ${upload.status}`);
-    }
+    await request(`/storage/v1/object/homework-photos/${path}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'image/jpeg' },
+      body: image
+    });
 
     await insert('homework_submissions', {
       child_id: child.id,
@@ -141,9 +177,14 @@ module.exports = async function handler(req, res) {
 
     return res.status(200).json({ ok: true });
   } catch (error) {
-    console.error('Submit failed:', stage, error.message);
+    const status = error.httpStatus
+      ? `HTTP ${error.httpStatus}`
+      : 'без HTTP-кода';
+
+    console.error('Submit failed:', stage, status);
+
     return res.status(500).json({
-      error: `Не удалось сохранить данные: ${stage}`
+      error: `Не удалось сохранить данные: ${stage}. ${status}`
     });
   }
 };
