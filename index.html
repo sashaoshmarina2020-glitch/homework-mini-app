@@ -1,12 +1,28 @@
-<!DOCTYPE html>
-<html lang="ru">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Проверка домашнего задания</title>
-</head>
-<body>
-  <h1>Проверка домашнего задания</h1>
-  <p>Помогаем понять математику, а не просто получить ответ.</p>
-</body>
-</html>
+<form id="homework-form">
+  <label for="child">Псевдоним ребёнка</label>
+  <input id="child" required maxlength="50"
+         placeholder="Например, Ученик 1">
+
+  <label for="grade">Класс</label>
+  <select id="grade" required>
+    <option value="">Выберите класс</option>
+    <option>1 класс</option>
+    <option>2 класс</option>
+    <option>3 класс</option>
+    <option>4 класс</option>
+    <option>5 класс</option>
+    <option>6 класс</option>
+    <option>7 класс</option>
+    <option>8 класс</option>
+    <option>9 класс</option>
+    <option>10 класс</option>
+    <option>11 класс</option>
+  </select>
+
+  <label for="photo">Фото домашнего задания</label>
+  <input id="photo" type="file" accept="image/*" required>
+
+  <button type="submit">Проверить форму</button>
+</form>
+
+<div id="result" aria-live="polite"></div>
