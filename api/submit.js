@@ -26,15 +26,12 @@ function verifyTelegram(initData, token) {
   )) return null;
 
   const age = Date.now() / 1000 - Number(params.get('auth_date'));
-  if (!Number.isFinite(age) || age < -60 || age > 86400) {
-    return null;
-  }
+  if (!Number.isFinite(age) || age < -60 || age > 86400) return null;
 
   try {
     const user = JSON.parse(params.get('user'));
     return Number.isSafeInteger(user.id) && user.id > 0
-      ? user.id
-      : null;
+      ? user.id : null;
   } catch {
     return null;
   }
@@ -60,19 +57,13 @@ module.exports = async function handler(req, res) {
     return res.status(401).json({ error: 'Открой приложение заново в Telegram' });
   }
 
-  const types = {
-    'image/jpeg': 'jpg',
-    'image/png': 'png',
-    'image/webp': 'webp'
-  };
-
   if (
     typeof nickname !== 'string' ||
     !nickname.trim() ||
     nickname.trim().length > 50 ||
     typeof grade !== 'string' ||
     !/^(?:[1-9]|10|11) класс$/.test(grade) ||
-    !types[photoType] ||
+    photoType !== 'image/jpeg' ||
     typeof photo !== 'string' ||
     !/^[A-Za-z0-9+/]+={0,2}$/.test(photo)
   ) {
@@ -92,8 +83,12 @@ module.exports = async function handler(req, res) {
     'Content-Type': 'application/json'
   };
 
+  let stage = 'parents';
+
   async function insert(table, body, upsert = false) {
+    stage = table;
     const query = upsert ? '?on_conflict=telegram_id' : '';
+
     const response = await fetch(`${base}/rest/v1/${table}${query}`, {
       method: 'POST',
       headers: {
@@ -105,7 +100,10 @@ module.exports = async function handler(req, res) {
       body: JSON.stringify(body)
     });
 
-    if (!response.ok) throw new Error('Database error');
+    if (!response.ok) {
+      throw new Error(`Database ${table}: HTTP ${response.status}`);
+    }
+
     return (await response.json())[0];
   }
 
@@ -120,21 +118,21 @@ module.exports = async function handler(req, res) {
       grade
     });
 
-    const path = `${parent.id}/${crypto.randomUUID()}.${types[photoType]}`;
+    stage = 'storage';
+    const path = `${parent.id}/${crypto.randomUUID()}.jpg`;
 
     const upload = await fetch(
       `${base}/storage/v1/object/homework-photos/${path}`,
       {
         method: 'POST',
-        headers: {
-          ...headers,
-          'Content-Type': photoType
-        },
+        headers: { ...headers, 'Content-Type': 'image/jpeg' },
         body: image
       }
     );
 
-    if (!upload.ok) throw new Error('Storage error');
+    if (!upload.ok) {
+      throw new Error(`Storage: HTTP ${upload.status}`);
+    }
 
     await insert('homework_submissions', {
       child_id: child.id,
@@ -142,9 +140,10 @@ module.exports = async function handler(req, res) {
     });
 
     return res.status(200).json({ ok: true });
-  } catch {
+  } catch (error) {
+    console.error('Submit failed:', stage, error.message);
     return res.status(500).json({
-      error: 'Не удалось сохранить данные'
+      error: `Не удалось сохранить данные: ${stage}`
     });
   }
 };
