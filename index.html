@@ -69,6 +69,16 @@
       outline: none;
     }
 
+    textarea {
+      background: white;
+      outline: none;
+      line-height: 1.5;
+    }
+
+    textarea:focus {
+      border-color: #716de5 !important;
+    }
+
     .upload {
       display: block;
       padding: 22px;
@@ -598,6 +608,79 @@
         });
 
         card.appendChild(openButton);
+
+        // Поле для индивидуальных вопросов
+        const questionsLabel = document.createElement('label');
+        questionsLabel.textContent = 'Наводящие вопросы к этому заданию';
+        questionsLabel.style.marginTop = '18px';
+        card.appendChild(questionsLabel);
+
+        const questionsInput = document.createElement('textarea';
+        questionsInput.value = item.guiding_questions || '';
+        questionsInput.placeholder =
+          'Впиши вопросы именно к этому заданию. Каждый вопрос можно начать с новой строки.';
+        questionsInput.rows = 5;
+        questionsInput.style.width = '100%';
+        questionsInput.style.padding = '14px';
+        questionsInput.style.border = '1px solid #dedeee';
+        questionsInput.style.borderRadius = '12px';
+        questionsInput.style.fontSize = '16px';
+        questionsInput.style.fontFamily = 'Arial, sans-serif';
+        questionsInput.style.resize = 'vertical';
+        card.appendChild(questionsInput);
+
+        const saveQuestionsButton = document.createElement('button');
+        saveQuestionsButton.type = 'button';
+        saveQuestionsButton.textContent = 'Сохранить вопросы';
+        card.appendChild(saveQuestionsButton);
+
+        const questionsMessage = document.createElement('p');
+        questionsMessage.className = 'subtitle';
+        questionsMessage.style.marginTop = '10px';
+        card.appendChild(questionsMessage);
+
+        saveQuestionsButton.addEventListener('click', async () => {
+          const questions = questionsInput.value.trim();
+
+          if (!questions) {
+            questionsMessage.textContent = 'Сначала впиши вопросы.';
+            questionsMessage.style.color = '#a52b2b';
+            return;
+          }
+
+          saveQuestionsButton.disabled = true;
+          saveQuestionsButton.textContent = 'Сохраняем...';
+          questionsMessage.textContent = '';
+
+          try {
+            const saveResponse = await fetch('/api/admin-save-questions', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json'
+              },
+              body: JSON.stringify({
+                initData: tg.initData,
+                submissionId: item.id,
+                questions: questions
+              })
+            });
+
+            const saveResult = await saveResponse.json();
+
+            if (!saveResponse.ok) {
+              throw new Error(saveResult.error || 'Не удалось сохранить вопросы');
+            }
+
+            questionsMessage.textContent = 'Вопросы сохранены.';
+            questionsMessage.style.color = '#20743a';
+          } catch (error) {
+            questionsMessage.textContent = 'Ошибка: ' + error.message;
+            questionsMessage.style.color = '#a52b2b';
+          }
+
+          saveQuestionsButton.disabled = false;
+          saveQuestionsButton.textContent = 'Сохранить вопросы';
+        });
 
         submissionsList.appendChild(card);
       });
