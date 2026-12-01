@@ -1,74 +1,75 @@
-```javascript
-const crypto = require('crypto');
+const crypto = require("crypto");
 
-const SUPABASE_URL = process.env.SUPABASE_URL;
-const SUPABASE_KEY =
-  process.env.SUPABASE_SECRET_KEY ||
-  process.env.SUPABASE_SERVICE_ROLE_KEY;
-const TELEGRAM_BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN;
-const ADMIN_TELEGRAM_ID = process.env.ADMIN_TELEGRAM_ID;
-
-function send(res, status, data) {
-  return res.status(status).json(data);
-}
-
-function verifyTelegram(initData) {
-  if (!initData || !TELEGRAM_BOT_TOKEN) return null;
-
-  const params = new URLSearchParams(initData);
-  const hash = params.get('hash');
+function verifyTelegramData(initData, botToken) {
+  const params = new URLSearchParams(initData || "");
+  const hash = params.get("hash");
 
   if (!hash) return null;
 
-  params.delete('hash');
+  params.delete("hash");
 
   const dataCheckString = [...params.entries()]
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([key, value]) => `${key}=${value}`)
-    .join('\n');
+    .join("\n");
 
   const secretKey = crypto
-    .createHmac('sha256', 'WebAppData')
-    .update(TELEGRAM_BOT_TOKEN)
+    .createHmac("sha256", "WebAppData")
+    .update(botToken)
     .digest();
 
   const calculatedHash = crypto
-    .createHmac('sha256', secretKey)
+    .createHmac("sha256", secretKey)
     .update(dataCheckString)
-    .digest('hex');
+    .digest("hex");
 
-  if (
-    hash.length !== calculatedHash.length ||
-    !crypto.timingSafeEqual(
-      Buffer.from(hash),
-      Buffer.from(calculatedHash)
-    )
-  ) {
+  const a = Buffer.from(hash, "hex");
+  const b = Buffer.from(calculatedHash, "hex");
+
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
+    return null;
+  }
+
+  const authDate = Number(params.get("auth_date"));
+
+  if (!authDate || Date.now() / 1000 - authDate > 86400) {
     return null;
   }
 
   try {
-    return JSON.parse(params.get('user') || '{}');
+    return JSON.parse(params.get("user"));
   } catch {
     return null;
   }
 }
 
 module.exports = async (req, res) => {
-  if (req.method !== 'POST') {
-    return send(res, 405, { error: 'Method not allowed' });
-  }
-
-  if (!SUPABASE_URL || !SUPABASE_KEY || !TELEGRAM_BOT_TOKEN) {
-    return send(res, 500, {
-      error: 'Не настроены переменные окружения'
+  if (req.method !== "POST") {
+    return res.status(405).json({
+      error: "Method not allowed"
     });
   }
 
-  const user = verifyTelegram(req.body?.initData);
+  const botToken = process.env.TELEGRAM_BOT_TOKEN;
+  const adminId = process.env.ADMIN_TELEGRAM_ID;
+  const supabaseUrl = process.env.SUPABASE_URL;
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
-  if (!user || String(user.id) !== String(ADMIN_TELEGRAM_ID)) {
-    return send(res, 403, { error: 'Нет доступа' });
+  if (!botToken || !adminId || !supabaseUrl || !serviceKey) {
+    return res.status(500).json({
+      error: "Server settings missing"
+    });
+  }
+
+  const user = verifyTelegramData(
+    req.body?.initData,
+    botToken
+  );
+
+  if (!user || String(user.id) !== String(adminId)) {
+    return res.status(403).json({
+      error: "Access denied"
+    });
   }
 
   const submissionId = req.body?.submissionId;
@@ -78,77 +79,65 @@ module.exports = async (req, res) => {
     /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
   if (
-    typeof submissionId !== 'string' ||
+    typeof submissionId !== "string" ||
     !uuidPattern.test(submissionId)
   ) {
-    return send(res, 400, {
-      error: 'Некорректный ID задания'
+    return res.status(400).json({
+      error: "Некорректный ID задания"
     });
   }
 
   if (
-    typeof questions !== 'string' ||
+    typeof questions !== "string" ||
     !questions.trim()
   ) {
-    return send(res, 400, {
-      error: 'Впиши наводящие вопросы'
+    return res.status(400).json({
+      error: "Впиши наводящие вопросы"
     });
   }
 
   try {
-    const headers = {
-      'apikey': SUPABASE_KEY,
-      'Content-Type': 'application/json',
-      'Prefer': 'return=representation'
-    };
-
-    if (!SUPABASE_KEY.startsWith('sb_secret_')) {
-      headers.Authorization = `Bearer ${SUPABASE_KEY}`;
-    }
-
     const response = await fetch(
-      `${SUPABASE_URL}/rest/v1/homework_submissions?id=eq.${submissionId}`,
+      `${supabaseUrl}/rest/v1/homework_submissions?id=eq.${submissionId}`,
       {
-        method: 'PATCH',
-        headers,
+        method: "PATCH",
+        headers: {
+          apikey: serviceKey,
+          Authorization: `Bearer ${serviceKey}`,
+          "Content-Type": "application/json",
+          Prefer: "return=representation"
+        },
         body: JSON.stringify({
           guiding_questions: questions.trim(),
-          status: 'reviewing'
+          status: "reviewing"
         })
       }
     );
 
-    const responseText = await response.text();
+    const data = await response.json();
 
     if (!response.ok) {
-      console.error('Supabase save error:', responseText);
-
-      return send(res, 500, {
-        error: 'Не удалось сохранить вопросы в базе данных'
+      return res.status(response.status).json({
+        error: "Не удалось сохранить вопросы",
+        details: data.message || data.details || data.hint
       });
     }
 
-    const updatedRows = responseText
-      ? JSON.parse(responseText)
-      : [];
-
-    if (!updatedRows.length) {
-      return send(res, 404, {
-        error: 'Задание не найдено'
+    if (!data || data.length === 0) {
+      return res.status(404).json({
+        error: "Задание не найдено"
       });
     }
 
-    return send(res, 200, {
+    return res.status(200).json({
       success: true,
-      message: 'Вопросы сохранены'
+      message: "Вопросы сохранены"
     });
 
   } catch (error) {
-    console.error('Save questions error:', error);
-
-    return send(res, 500, {
-      error: 'Ошибка сервера при сохранении вопросов'
+    return res.status(500).json({
+      error: "Ошибка сервера",
+      details: error.message
     });
   }
 };
-```
