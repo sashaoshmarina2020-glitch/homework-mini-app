@@ -60,7 +60,9 @@ module.exports = async (req, res) => {
   }
 
   if (!SUPABASE_URL || !SUPABASE_KEY || !TELEGRAM_BOT_TOKEN) {
-    return send(res, 500, { error: 'Не настроены переменные окружения' });
+    return send(res, 500, {
+      error: 'Не настроены переменные окружения'
+    });
   }
 
   const user = verifyTelegram(req.body?.initData);
@@ -72,11 +74,81 @@ module.exports = async (req, res) => {
   const submissionId = req.body?.submissionId;
   const questions = req.body?.questions;
 
+  const uuidPattern =
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
   if (
-    !submissionId ||
-    !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(submissionId)
+    typeof submissionId !== 'string' ||
+    !uuidPattern.test(submissionId)
   ) {
-    return send(res, 400, { error: 'Некорректный ID задания' });
+    return send(res, 400, {
+      error: 'Некорректный ID задания'
+    });
   }
 
-  if (typeof questions !== 'string' || !questions
+  if (
+    typeof questions !== 'string' ||
+    !questions.trim()
+  ) {
+    return send(res, 400, {
+      error: 'Впиши наводящие вопросы'
+    });
+  }
+
+  try {
+    const headers = {
+      'apikey': SUPABASE_KEY,
+      'Content-Type': 'application/json',
+      'Prefer': 'return=representation'
+    };
+
+    if (!SUPABASE_KEY.startsWith('sb_secret_')) {
+      headers.Authorization = `Bearer ${SUPABASE_KEY}`;
+    }
+
+    const response = await fetch(
+      `${SUPABASE_URL}/rest/v1/homework_submissions?id=eq.${submissionId}`,
+      {
+        method: 'PATCH',
+        headers,
+        body: JSON.stringify({
+          guiding_questions: questions.trim(),
+          status: 'reviewing'
+        })
+      }
+    );
+
+    const responseText = await response.text();
+
+    if (!response.ok) {
+      console.error('Supabase save error:', responseText);
+
+      return send(res, 500, {
+        error: 'Не удалось сохранить вопросы в базе данных'
+      });
+    }
+
+    const updatedRows = responseText
+      ? JSON.parse(responseText)
+      : [];
+
+    if (!updatedRows.length) {
+      return send(res, 404, {
+        error: 'Задание не найдено'
+      });
+    }
+
+    return send(res, 200, {
+      success: true,
+      message: 'Вопросы сохранены'
+    });
+
+  } catch (error) {
+    console.error('Save questions error:', error);
+
+    return send(res, 500, {
+      error: 'Ошибка сервера при сохранении вопросов'
+    });
+  }
+};
+```
