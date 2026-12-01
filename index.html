@@ -29,7 +29,6 @@
     }
 
     .header .icon { font-size: 48px; }
-
     h1 { font-size: 25px; margin: 12px 0 8px; }
     h2 { font-size: 21px; }
 
@@ -92,7 +91,6 @@
     }
 
     .upload small { color: #77778d; }
-
     #photo { display: none; }
 
     #preview {
@@ -404,9 +402,7 @@
 
   function getChild(item) {
     if (item.child) return item.child;
-
     if (Array.isArray(item.children)) return item.children[0];
-
     return item.children || {};
   }
 
@@ -604,10 +600,27 @@
         })
       });
 
-      const result = await response.json();
+      const rawResponse = await response.text();
+
+      let result;
+
+      try {
+        result = JSON.parse(rawResponse);
+      } catch (parseError) {
+        throw new Error(
+          'Сервер вернул не JSON. HTTP ' +
+          response.status +
+          '. Ответ: ' +
+          rawResponse.slice(0, 1000)
+        );
+      }
 
       if (!response.ok) {
-        throw new Error(result.error || 'Не удалось загрузить задания');
+        throw new Error(
+          'HTTP ' + response.status + ': ' +
+          (result.error || 'Не удалось загрузить задания') +
+          (result.details ? '. Подробности: ' + result.details : '')
+        );
       }
 
       const submissions = result.submissions || [];
@@ -648,7 +661,8 @@
 
         const status = document.createElement('p');
         status.textContent =
-          'Статус: ' + (statusNames[item.status] || item.status || 'не указан');
+          'Статус: ' +
+          (statusNames[item.status] || item.status || 'не указан');
         card.appendChild(status);
 
         const questionsTitle = document.createElement('p');
@@ -689,7 +703,8 @@
             const answers = answersInput.value.trim();
 
             if (!answers) {
-              answerMessage.textContent = 'Сначала запишите ответы ребёнка.';
+              answerMessage.textContent =
+                'Сначала запишите ответы ребёнка.';
               answerMessage.style.color = '#a52b2b';
               return;
             }
@@ -763,8 +778,11 @@
       });
 
     } catch (error) {
+      console.error('Ошибка загрузки родительских заданий:', error);
+
       parentSubmissionsMessage.textContent =
-        'Ошибка загрузки: ' + error.message;
+        'Ошибка загрузки: ' +
+        (error.stack || error.message || String(error));
     }
   }
 
@@ -822,12 +840,9 @@
 
       const result = await response.json();
 
-     if (!response.ok) {
-  throw new Error(
-    (result.error || 'Не удалось загрузить задания') +
-    (result.details ? ': ' + result.details : '')
-  );
-}
+      if (!response.ok) {
+        throw new Error(result.error || 'Не удалось загрузить задания');
+      }
 
       const submissions = result.submissions || [];
 
@@ -865,7 +880,8 @@
 
         const status = document.createElement('p');
         status.textContent =
-          'Статус: ' + (statusNames[item.status] || item.status || 'не указан');
+          'Статус: ' +
+          (statusNames[item.status] || item.status || 'не указан');
         card.appendChild(status);
 
         const date = document.createElement('p');
@@ -898,7 +914,8 @@
         }
 
         const questionsLabel = document.createElement('label');
-        questionsLabel.textContent = 'Наводящие вопросы к этому заданию';
+        questionsLabel.textContent =
+          'Наводящие вопросы к этому заданию';
         card.appendChild(questionsLabel);
 
         const questionsInput = document.createElement('textarea');
