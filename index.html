@@ -822,9 +822,12 @@
 
       const result = await response.json();
 
-      if (!response.ok) {
-        throw new Error(result.error || 'Не удалось загрузить задания');
-      }
+     if (!response.ok) {
+  throw new Error(
+    (result.error || 'Не удалось загрузить задания') +
+    (result.details ? ': ' + result.details : '')
+  );
+}
 
       const submissions = result.submissions || [];
 
