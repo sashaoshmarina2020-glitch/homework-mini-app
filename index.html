@@ -609,13 +609,13 @@
 
         card.appendChild(openButton);
 
-        // Поле для индивидуальных вопросов
+        // Поле для наводящих вопросов
         const questionsLabel = document.createElement('label');
         questionsLabel.textContent = 'Наводящие вопросы к этому заданию';
         questionsLabel.style.marginTop = '18px';
         card.appendChild(questionsLabel);
 
-        const questionsInput = document.createElement('textarea';
+        const questionsInput = document.createElement('textarea');
         questionsInput.value = item.guiding_questions || '';
         questionsInput.placeholder =
           'Впиши вопросы именно к этому заданию. Каждый вопрос можно начать с новой строки.';
@@ -629,6 +629,7 @@
         questionsInput.style.resize = 'vertical';
         card.appendChild(questionsInput);
 
+        // Кнопка сохранения вопросов
         const saveQuestionsButton = document.createElement('button');
         saveQuestionsButton.type = 'button';
         saveQuestionsButton.textContent = 'Сохранить вопросы';
@@ -673,6 +674,7 @@
 
             questionsMessage.textContent = 'Вопросы сохранены.';
             questionsMessage.style.color = '#20743a';
+
           } catch (error) {
             questionsMessage.textContent = 'Ошибка: ' + error.message;
             questionsMessage.style.color = '#a52b2b';
