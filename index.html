@@ -9,9 +9,7 @@
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
 
   <style>
-    * {
-      box-sizing: border-box;
-    }
+    * { box-sizing: border-box; }
 
     body {
       margin: 0;
@@ -31,9 +29,7 @@
       padding: 20px 10px;
     }
 
-    .header .icon {
-      font-size: 48px;
-    }
+    .header .icon { font-size: 48px; }
 
     h1 {
       font-size: 25px;
@@ -51,6 +47,7 @@
       border-radius: 20px;
       padding: 22px;
       box-shadow: 0 5px 25px rgba(40, 40, 90, 0.06);
+      margin-bottom: 16px;
     }
 
     label {
@@ -96,9 +93,7 @@
       line-height: 1.5;
     }
 
-    #photo {
-      display: none;
-    }
+    #photo { display: none; }
 
     #preview {
       display: none;
@@ -135,6 +130,7 @@
       font-size: 14px;
       line-height: 1.5;
       overflow-wrap: anywhere;
+      white-space: pre-wrap;
     }
 
     .success {
@@ -156,6 +152,33 @@
       font-size: 12px;
       line-height: 1.5;
     }
+
+    .submission {
+      border: 1px solid #e6e5f3;
+      border-radius: 14px;
+      padding: 16px;
+      margin-top: 14px;
+      background: #fafaff;
+    }
+
+    .submission h3 {
+      margin: 0 0 10px;
+      font-size: 17px;
+    }
+
+    .submission p {
+      margin: 7px 0;
+      font-size: 14px;
+      line-height: 1.5;
+      overflow-wrap: anywhere;
+    }
+
+    .admin-label {
+      color: #77778d;
+      font-size: 13px;
+    }
+
+    .hidden { display: none !important; }
   </style>
 </head>
 
@@ -165,14 +188,15 @@
 
   <div class="header">
     <div class="icon">📚</div>
-    <h1>Домашние задания</h1>
-    <div class="subtitle">
+    <h1 id="pageTitle">Домашние задания</h1>
+    <div class="subtitle" id="pageSubtitle">
       Отправьте фотографию задания,<br>
       чтобы проверить понимание ребёнка.
     </div>
   </div>
 
-  <div class="card">
+  <!-- Кабинет родителя -->
+  <div class="card" id="parentPanel">
 
     <form id="homeworkForm">
 
@@ -210,12 +234,7 @@
         <small>Можно сфотографировать задание или выбрать снимок из галереи</small>
       </label>
 
-      <input
-        type="file"
-        id="photo"
-        accept="image/*"
-        required
-      >
+      <input type="file" id="photo" accept="image/*" required>
 
       <img id="preview" alt="Предпросмотр фотографии">
 
@@ -226,10 +245,22 @@
       <div id="message"></div>
 
     </form>
-
   </div>
 
-  <div class="note">
+  <!-- Кабинет проверяющего -->
+  <div class="card hidden" id="adminPanel">
+    <h2>Кабинет проверяющего</h2>
+    <p class="subtitle">Поступившие задания</p>
+
+    <button type="button" id="refreshButton">
+      Обновить список
+    </button>
+
+    <div id="adminMessage" class="subtitle"></div>
+    <div id="submissionsList"></div>
+  </div>
+
+  <div class="note" id="parentNote">
     Цель проверки — понять, как ребёнок рассуждает<br>
     и самостоятельно решает задачи.
   </div>
@@ -250,6 +281,13 @@
   const message = document.getElementById('message');
   const button = document.getElementById('submitButton');
 
+  const parentPanel = document.getElementById('parentPanel');
+  const adminPanel = document.getElementById('adminPanel');
+  const parentNote = document.getElementById('parentNote');
+
+  const adminMessage = document.getElementById('adminMessage');
+  const submissionsList = document.getElementById('submissionsList');
+
   let selectedPhoto = null;
 
   function showMessage(text, type) {
@@ -257,6 +295,7 @@
     message.className = type;
   }
 
+  // Выбор фотографии
   photoInput.addEventListener('change', () => {
     const file = photoInput.files[0];
 
@@ -280,6 +319,7 @@
     message.style.display = 'none';
   });
 
+  // Сжатие фотографии
   function compressPhoto(file) {
     return new Promise((resolve, reject) => {
       const image = new Image();
@@ -319,13 +359,12 @@
           const reader = new FileReader();
 
           reader.onloadend = () => {
-            const base64 = reader.result.split(',')[1];
-            resolve(base64);
+            resolve(reader.result.split(',')[1]);
           };
 
-          reader.onerror = () => reject(
-            new Error('Не удалось прочитать фотографию')
-          );
+          reader.onerror = () => {
+            reject(new Error('Не удалось прочитать фотографию'));
+          };
 
           reader.readAsDataURL(blob);
 
@@ -341,6 +380,7 @@
     });
   }
 
+  // Отправка задания родителем
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
 
@@ -348,10 +388,7 @@
     message.style.display = 'none';
 
     if (!tg || !tg.initData) {
-      showMessage(
-        'Откройте приложение через Telegram-бота.',
-        'error'
-      );
+      showMessage('Откройте приложение через Telegram-бота.', 'error');
       return;
     }
 
@@ -387,13 +424,11 @@
           ? '\nПодробности: ' + result.details
           : '';
 
-        throw new Error(
-          (result.error || 'Ошибка отправки') + details
-        );
+        throw new Error((result.error || 'Ошибка отправки') + details);
       }
 
       showMessage(
-        'Задание успешно отправлено! Спасибо. После проверки можно будет оценить, насколько ребёнок понял решение.',
+        'Задание успешно отправлено! Спасибо.',
         'success'
       );
 
@@ -408,6 +443,132 @@
     button.disabled = false;
     button.textContent = 'Отправить задание';
   });
+
+  // Проверка: является ли пользователь проверяющим
+  async function checkAdmin() {
+    if (!tg || !tg.initData) return;
+
+    try {
+      const response = await fetch('/api/admin', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          initData: tg.initData
+        })
+      });
+
+      if (!response.ok) return;
+
+      const result = await response.json();
+
+      if (result.isAdmin === true) {
+        parentPanel.classList.add('hidden');
+        parentNote.classList.add('hidden');
+        adminPanel.classList.remove('hidden');
+
+        document.getElementById('pageTitle').textContent =
+          'Кабинет проверяющего';
+
+        document.getElementById('pageSubtitle').textContent =
+          'Здесь собраны задания родителей.';
+
+        await loadSubmissions();
+      }
+
+    } catch (error) {
+      console.error('Ошибка проверки доступа:', error);
+    }
+  }
+
+  // Получение списка заданий
+  async function loadSubmissions() {
+    adminMessage.textContent = 'Загружаем задания...';
+    submissionsList.replaceChildren();
+
+    try {
+      const response = await fetch('/api/admin-submissions', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          initData: tg.initData
+        })
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.error || 'Не удалось загрузить задания');
+      }
+
+      const submissions = result.submissions || [];
+
+      if (submissions.length === 0) {
+        adminMessage.textContent = 'Пока нет поступивших заданий.';
+        return;
+      }
+
+      adminMessage.textContent = 'Всего заданий: ' + submissions.length;
+
+      submissions.forEach((item) => {
+        const child = Array.isArray(item.children)
+          ? item.children[0]
+          : item.children;
+
+        const card = document.createElement('div');
+        card.className = 'submission';
+
+        const title = document.createElement('h3');
+        title.textContent = child?.nickname || 'Ребёнок';
+        card.appendChild(title);
+
+        const grade = document.createElement('p');
+        grade.textContent = 'Класс: ' + (child?.grade || 'не указан');
+        card.appendChild(grade);
+
+        const subject = document.createElement('p');
+        subject.textContent = 'Предмет: ' + (item.subject || 'не указан');
+        card.appendChild(subject);
+
+        const status = document.createElement('p');
+        const statusNames = {
+          new: 'Новое',
+          reviewing: 'На проверке',
+          answered: 'Ожидает ответов',
+          completed: 'Завершено'
+        };
+
+        status.textContent =
+          'Статус: ' + (statusNames[item.status] || item.status || 'не указан');
+
+        card.appendChild(status);
+
+        const date = document.createElement('p');
+        date.className = 'admin-label';
+        date.textContent = item.created_at
+          ? 'Дата: ' + new Date(item.created_at).toLocaleString('ru-RU')
+          : '';
+
+        card.appendChild(date);
+
+        submissionsList.appendChild(card);
+      });
+
+    } catch (error) {
+      adminMessage.textContent = 'Ошибка: ' + error.message;
+    }
+  }
+
+  document.getElementById('refreshButton').addEventListener(
+    'click',
+    loadSubmissions
+  );
+
+  // При открытии приложения проверяем роль пользователя
+  checkAdmin();
 </script>
 
 </body>
