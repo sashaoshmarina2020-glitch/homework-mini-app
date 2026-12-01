@@ -127,6 +127,12 @@
       color: #514dbb;
     }
 
+    .mode-switch {
+      background: #e8f8ed;
+      color: #20743a;
+      margin-bottom: 8px;
+    }
+
     #message {
       display: none;
       margin-top: 18px;
@@ -249,6 +255,14 @@
 
   <div class="card" id="parentPanel">
 
+    <button
+      type="button"
+      class="secondary hidden"
+      id="backToAdminButton"
+    >
+      Вернуться в кабинет проверяющего
+    </button>
+
     <form id="homeworkForm">
 
       <label for="nickname">Имя ребёнка</label>
@@ -316,6 +330,14 @@
     <h2>Кабинет проверяющего</h2>
     <p class="subtitle">Поступившие задания</p>
 
+    <button
+      type="button"
+      class="mode-switch"
+      id="switchToParentButton"
+    >
+      Посмотреть как родитель
+    </button>
+
     <button type="button" id="refreshButton">
       Обновить список
     </button>
@@ -367,7 +389,13 @@
   const fullPhoto = document.getElementById('fullPhoto');
   const photoStatus = document.getElementById('photoStatus');
 
+  const switchToParentButton =
+    document.getElementById('switchToParentButton');
+  const backToAdminButton =
+    document.getElementById('backToAdminButton');
+
   let selectedPhoto = null;
+  let isAdmin = false;
 
   function showMessage(text, type) {
     message.textContent = text;
@@ -381,6 +409,39 @@
 
     return item.children || {};
   }
+
+  function showParentMode() {
+    adminPanel.classList.add('hidden');
+    parentPanel.classList.remove('hidden');
+    parentNote.classList.remove('hidden');
+
+    backToAdminButton.classList.toggle('hidden', !isAdmin);
+
+    document.getElementById('pageTitle').textContent =
+      'Домашние задания';
+
+    document.getElementById('pageSubtitle').textContent =
+      'Отправьте фотографию задания, чтобы проверить понимание ребёнка.';
+
+    loadParentSubmissions();
+  }
+
+  function showAdminMode() {
+    parentPanel.classList.add('hidden');
+    parentNote.classList.add('hidden');
+    adminPanel.classList.remove('hidden');
+
+    document.getElementById('pageTitle').textContent =
+      'Кабинет проверяющего';
+
+    document.getElementById('pageSubtitle').textContent =
+      'Здесь собраны задания родителей.';
+
+    loadSubmissions();
+  }
+
+  switchToParentButton.addEventListener('click', showParentMode);
+  backToAdminButton.addEventListener('click', showAdminMode);
 
   photoInput.addEventListener('change', () => {
     const file = photoInput.files[0];
@@ -729,17 +790,8 @@
         const result = await response.json();
 
         if (result.isAdmin === true) {
-          parentPanel.classList.add('hidden');
-          parentNote.classList.add('hidden');
-          adminPanel.classList.remove('hidden');
-
-          document.getElementById('pageTitle').textContent =
-            'Кабинет проверяющего';
-
-          document.getElementById('pageSubtitle').textContent =
-            'Здесь собраны задания родителей.';
-
-          await loadSubmissions();
+          isAdmin = true;
+          showAdminMode();
           return;
         }
       }
@@ -748,6 +800,8 @@
       console.error('Ошибка проверки доступа:', error);
     }
 
+    isAdmin = false;
+    backToAdminButton.classList.add('hidden');
     await loadParentSubmissions();
   }
 
