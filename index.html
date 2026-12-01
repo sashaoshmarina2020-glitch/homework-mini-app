@@ -36,6 +36,8 @@
       margin: 12px 0 8px;
     }
 
+    h2 { font-size: 21px; }
+
     .subtitle {
       color: #77778d;
       font-size: 14px;
@@ -62,13 +64,9 @@
       padding: 14px;
       border: 1px solid #dedeee;
       border-radius: 12px;
-      background: #fff;
+      background: white;
       font-size: 16px;
       outline: none;
-    }
-
-    input:focus, select:focus {
-      border-color: #7774e8;
     }
 
     .upload {
@@ -88,10 +86,7 @@
       margin-bottom: 8px;
     }
 
-    .upload small {
-      color: #77778d;
-      line-height: 1.5;
-    }
+    .upload small { color: #77778d; }
 
     #photo { display: none; }
 
@@ -108,11 +103,11 @@
       width: 100%;
       border: none;
       border-radius: 13px;
-      padding: 16px;
-      margin-top: 22px;
+      padding: 15px;
+      margin-top: 14px;
       background: #716de5;
       color: white;
-      font-size: 16px;
+      font-size: 15px;
       font-weight: bold;
       cursor: pointer;
     }
@@ -120,6 +115,11 @@
     button:disabled {
       opacity: 0.55;
       cursor: not-allowed;
+    }
+
+    .secondary {
+      background: #eeedff;
+      color: #514dbb;
     }
 
     #message {
@@ -173,12 +173,39 @@
       overflow-wrap: anywhere;
     }
 
-    .admin-label {
-      color: #77778d;
-      font-size: 13px;
+    .hidden { display: none !important; }
+
+    #photoModal {
+      position: fixed;
+      inset: 0;
+      z-index: 1000;
+      background: rgba(0,0,0,0.88);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
     }
 
-    .hidden { display: none !important; }
+    #photoModal img {
+      max-width: 100%;
+      max-height: 75vh;
+      object-fit: contain;
+      border-radius: 10px;
+      background: white;
+    }
+
+    #closePhoto {
+      max-width: 200px;
+      background: white;
+      color: #24243a;
+    }
+
+    #photoStatus {
+      color: white;
+      margin-bottom: 15px;
+      text-align: center;
+    }
   </style>
 </head>
 
@@ -249,6 +276,7 @@
 
   <!-- Кабинет проверяющего -->
   <div class="card hidden" id="adminPanel">
+
     <h2>Кабинет проверяющего</h2>
     <p class="subtitle">Поступившие задания</p>
 
@@ -258,6 +286,20 @@
 
     <div id="adminMessage" class="subtitle"></div>
     <div id="submissionsList"></div>
+
+  </div>
+
+  <!-- Окно фотографии -->
+  <div id="photoModal" class="hidden">
+
+    <div id="photoStatus">Загружаем фотографию...</div>
+
+    <img id="fullPhoto" alt="Фотография задания" class="hidden">
+
+    <button id="closePhoto" type="button">
+      Закрыть
+    </button>
+
   </div>
 
   <div class="note" id="parentNote">
@@ -288,6 +330,10 @@
   const adminMessage = document.getElementById('adminMessage');
   const submissionsList = document.getElementById('submissionsList');
 
+  const photoModal = document.getElementById('photoModal');
+  const fullPhoto = document.getElementById('fullPhoto');
+  const photoStatus = document.getElementById('photoStatus');
+
   let selectedPhoto = null;
 
   function showMessage(text, type) {
@@ -311,7 +357,6 @@
     }
 
     selectedPhoto = file;
-
     preview.src = URL.createObjectURL(file);
     preview.style.display = 'block';
 
@@ -420,17 +465,10 @@
       const result = await response.json();
 
       if (!response.ok) {
-        const details = result.details
-          ? '\nПодробности: ' + result.details
-          : '';
-
-        throw new Error((result.error || 'Ошибка отправки') + details);
+        throw new Error(result.error || 'Ошибка отправки');
       }
 
-      showMessage(
-        'Задание успешно отправлено! Спасибо.',
-        'success'
-      );
+      showMessage('Задание успешно отправлено! Спасибо.', 'success');
 
       form.reset();
       selectedPhoto = null;
@@ -444,7 +482,7 @@
     button.textContent = 'Отправить задание';
   });
 
-  // Проверка: является ли пользователь проверяющим
+  // Проверка доступа проверяющего
   async function checkAdmin() {
     if (!tg || !tg.initData) return;
 
@@ -533,7 +571,6 @@
         subject.textContent = 'Предмет: ' + (item.subject || 'не указан');
         card.appendChild(subject);
 
-        const status = document.createElement('p');
         const statusNames = {
           new: 'Новое',
           reviewing: 'На проверке',
@@ -541,18 +578,26 @@
           completed: 'Завершено'
         };
 
+        const status = document.createElement('p');
         status.textContent =
           'Статус: ' + (statusNames[item.status] || item.status || 'не указан');
-
         card.appendChild(status);
 
         const date = document.createElement('p');
-        date.className = 'admin-label';
         date.textContent = item.created_at
           ? 'Дата: ' + new Date(item.created_at).toLocaleString('ru-RU')
           : '';
-
         card.appendChild(date);
+
+        const openButton = document.createElement('button');
+        openButton.type = 'button';
+        openButton.textContent = 'Открыть задание';
+
+        openButton.addEventListener('click', () => {
+          openPhoto(item.id, openButton);
+        });
+
+        card.appendChild(openButton);
 
         submissionsList.appendChild(card);
       });
@@ -562,12 +607,69 @@
     }
   }
 
+  // Открытие фотографии
+  async function openPhoto(submissionId, openButton) {
+    openButton.disabled = true;
+    openButton.textContent = 'Загружаем...';
+
+    photoModal.classList.remove('hidden');
+    photoStatus.textContent = 'Загружаем фотографию...';
+    fullPhoto.classList.add('hidden');
+    fullPhoto.removeAttribute('src');
+
+    try {
+      const response = await fetch('/api/admin-photo', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          initData: tg.initData,
+          submissionId: submissionId
+        })
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.error || 'Не удалось открыть фотографию');
+      }
+
+      if (!result.photoUrl) {
+        throw new Error('Ссылка на фотографию не получена');
+      }
+
+      fullPhoto.onload = () => {
+        photoStatus.textContent = '';
+        fullPhoto.classList.remove('hidden');
+      };
+
+      fullPhoto.onerror = () => {
+        photoStatus.textContent = 'Не удалось загрузить фотографию.';
+      };
+
+      fullPhoto.src = result.photoUrl;
+
+    } catch (error) {
+      photoStatus.textContent = 'Ошибка: ' + error.message;
+    }
+
+    openButton.disabled = false;
+    openButton.textContent = 'Открыть задание';
+  }
+
+  // Закрытие фотографии
+  document.getElementById('closePhoto').addEventListener('click', () => {
+    photoModal.classList.add('hidden');
+    fullPhoto.removeAttribute('src');
+  });
+
   document.getElementById('refreshButton').addEventListener(
     'click',
     loadSubmissions
   );
 
-  // При открытии приложения проверяем роль пользователя
+  // Проверяем пользователя при открытии
   checkAdmin();
 </script>
 
