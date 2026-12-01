@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="ru">
 <head>
@@ -5,7 +6,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#f5f6ff">
   <title>Проверка домашних заданий</title>
-
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
 
   <style>
@@ -31,11 +31,7 @@
 
     .header .icon { font-size: 48px; }
 
-    h1 {
-      font-size: 25px;
-      margin: 12px 0 8px;
-    }
-
+    h1 { font-size: 25px; margin: 12px 0 8px; }
     h2 { font-size: 21px; }
 
     .subtitle {
@@ -59,7 +55,7 @@
       margin: 18px 0 8px;
     }
 
-    input, select {
+    input, select, textarea {
       width: 100%;
       padding: 14px;
       border: 1px solid #dedeee;
@@ -67,16 +63,16 @@
       background: white;
       font-size: 16px;
       outline: none;
+      font-family: Arial, sans-serif;
     }
 
     textarea {
-      background: white;
-      outline: none;
       line-height: 1.5;
+      resize: vertical;
     }
 
-    textarea:focus {
-      border-color: #716de5 !important;
+    textarea:focus, input:focus, select:focus {
+      border-color: #716de5;
     }
 
     .upload {
@@ -183,6 +179,27 @@
       overflow-wrap: anywhere;
     }
 
+    .questions-box {
+      margin-top: 14px;
+      padding: 14px;
+      border-radius: 12px;
+      background: #f0efff;
+      line-height: 1.6;
+      font-size: 14px;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    .result-box {
+      margin-top: 12px;
+      padding: 13px;
+      border-radius: 12px;
+      background: #e8f8ed;
+      color: #20743a;
+      font-weight: bold;
+      font-size: 14px;
+    }
+
     .hidden { display: none !important; }
 
     #photoModal {
@@ -220,7 +237,6 @@
 </head>
 
 <body>
-
 <div class="container">
 
   <div class="header">
@@ -280,13 +296,27 @@
       </button>
 
       <div id="message"></div>
-
     </form>
+
+    <!-- Задания и вопросы для родителя -->
+    <div id="parentSubmissionsSection">
+      <h2>Мои задания</h2>
+      <p class="subtitle">
+        Здесь появятся вопросы проверяющего и место для ответов ребёнка.
+      </p>
+
+      <button type="button" class="secondary" id="parentRefreshButton">
+        Обновить мои задания
+      </button>
+
+      <div id="parentSubmissionsMessage" class="subtitle"></div>
+      <div id="parentSubmissionsList"></div>
+    </div>
+
   </div>
 
   <!-- Кабинет проверяющего -->
   <div class="card hidden" id="adminPanel">
-
     <h2>Кабинет проверяющего</h2>
     <p class="subtitle">Поступившие задания</p>
 
@@ -296,20 +326,13 @@
 
     <div id="adminMessage" class="subtitle"></div>
     <div id="submissionsList"></div>
-
   </div>
 
   <!-- Окно фотографии -->
   <div id="photoModal" class="hidden">
-
     <div id="photoStatus">Загружаем фотографию...</div>
-
     <img id="fullPhoto" alt="Фотография задания" class="hidden">
-
-    <button id="closePhoto" type="button">
-      Закрыть
-    </button>
-
+    <button id="closePhoto" type="button">Закрыть</button>
   </div>
 
   <div class="note" id="parentNote">
@@ -340,6 +363,11 @@
   const adminMessage = document.getElementById('adminMessage');
   const submissionsList = document.getElementById('submissionsList');
 
+  const parentSubmissionsMessage =
+    document.getElementById('parentSubmissionsMessage');
+  const parentSubmissionsList =
+    document.getElementById('parentSubmissionsList');
+
   const photoModal = document.getElementById('photoModal');
   const fullPhoto = document.getElementById('fullPhoto');
   const photoStatus = document.getElementById('photoStatus');
@@ -349,6 +377,14 @@
   function showMessage(text, type) {
     message.textContent = text;
     message.className = type;
+  }
+
+  function getChild(item) {
+    if (item.child) return item.child;
+
+    if (Array.isArray(item.children)) return item.children[0];
+
+    return item.children || {};
   }
 
   // Выбор фотографии
@@ -435,7 +471,7 @@
     });
   }
 
-  // Отправка задания родителем
+  // Отправка нового задания
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
 
@@ -484,6 +520,8 @@
       selectedPhoto = null;
       preview.style.display = 'none';
 
+      await loadParentSubmissions();
+
     } catch (error) {
       showMessage(error.message, 'error');
     }
@@ -492,9 +530,199 @@
     button.textContent = 'Отправить задание';
   });
 
+  // Загрузка заданий родителя
+  async function loadParentSubmissions() {
+    if (!tg || !tg.initData) {
+      parentSubmissionsMessage.textContent =
+        'Откройте приложение через Telegram-бота.';
+      return;
+    }
+
+    parentSubmissionsMessage.textContent = 'Загружаем задания...';
+    parentSubmissionsList.replaceChildren();
+
+    try {
+      const response = await fetch('/api/parent-submissions', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          initData: tg.initData
+        })
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.error || 'Не удалось загрузить задания');
+      }
+
+      const submissions = result.submissions || [];
+
+      if (!submissions.length) {
+        parentSubmissionsMessage.textContent =
+          'Пока нет отправленных заданий.';
+        return;
+      }
+
+      parentSubmissionsMessage.textContent =
+        'Всего заданий: ' + submissions.length;
+
+      submissions.forEach((item) => {
+        const child = getChild(item);
+
+        const card = document.createElement('div');
+        card.className = 'submission';
+
+        const title = document.createElement('h3');
+        title.textContent = child.nickname || 'Ребёнок';
+        card.appendChild(title);
+
+        const grade = document.createElement('p');
+        grade.textContent = 'Класс: ' + (child.grade || 'не указан');
+        card.appendChild(grade);
+
+        const subject = document.createElement('p');
+        subject.textContent = 'Предмет: ' + (item.subject || 'не указан');
+        card.appendChild(subject);
+
+        const statusNames = {
+          new: 'Задание отправлено',
+          reviewing: 'Проверяющий работает над заданием',
+          answered: 'Ответы отправлены',
+          completed: 'Проверка завершена'
+        };
+
+        const status = document.createElement('p');
+        status.textContent =
+          'Статус: ' + (statusNames[item.status] || item.status || 'не указан');
+        card.appendChild(status);
+
+        const questionsTitle = document.createElement('p');
+        questionsTitle.style.fontWeight = 'bold';
+        questionsTitle.style.marginTop = '16px';
+        questionsTitle.textContent = 'Вопросы проверяющего:';
+        card.appendChild(questionsTitle);
+
+        if (item.guiding_questions) {
+          const questions = document.createElement('div');
+          questions.className = 'questions-box';
+          questions.textContent = item.guiding_questions;
+          card.appendChild(questions);
+
+          const answersLabel = document.createElement('label');
+          answersLabel.textContent = 'Ответы ребёнка';
+          card.appendChild(answersLabel);
+
+          const answersInput = document.createElement('textarea');
+          answersInput.rows = 5;
+          answersInput.placeholder =
+            'Запишите ответы ребёнка на вопросы проверяющего...';
+          answersInput.value = item.parent_answers || '';
+          card.appendChild(answersInput);
+
+          const saveButton = document.createElement('button');
+          saveButton.type = 'button';
+          saveButton.textContent = item.parent_answers
+            ? 'Обновить ответы'
+            : 'Отправить ответы';
+          card.appendChild(saveButton);
+
+          const answerMessage = document.createElement('p');
+          answerMessage.className = 'subtitle';
+          card.appendChild(answerMessage);
+
+          saveButton.addEventListener('click', async () => {
+            const answers = answersInput.value.trim();
+
+            if (!answers) {
+              answerMessage.textContent = 'Сначала запишите ответы ребёнка.';
+              answerMessage.style.color = '#a52b2b';
+              return;
+            }
+
+            saveButton.disabled = true;
+            saveButton.textContent = 'Отправляем...';
+            answerMessage.textContent = '';
+
+            try {
+              const saveResponse = await fetch('/api/parent-save-answers', {
+                method: 'POST',
+                headers: {
+                  'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                  initData: tg.initData,
+                  submissionId: item.id,
+                  answers: answers
+                })
+              });
+
+              const saveResult = await saveResponse.json();
+
+              if (!saveResponse.ok) {
+                throw new Error(
+                  saveResult.error || 'Не удалось сохранить ответы'
+                );
+              }
+
+              answerMessage.textContent = 'Ответы успешно отправлены!';
+              answerMessage.style.color = '#20743a';
+              saveButton.textContent = 'Обновить ответы';
+
+              status.textContent = 'Статус: Ответы отправлены';
+
+            } catch (error) {
+              answerMessage.textContent = 'Ошибка: ' + error.message;
+              answerMessage.style.color = '#a52b2b';
+              saveButton.textContent = 'Отправить ответы';
+            }
+
+            saveButton.disabled = false;
+          });
+
+        } else {
+          const waiting = document.createElement('p');
+          waiting.className = 'subtitle';
+          waiting.textContent =
+            'Проверяющий ещё готовит вопросы. Они появятся здесь.';
+          card.appendChild(waiting);
+        }
+
+        if (item.understanding_result) {
+          const resultNames = {
+            understood: '🟢 Понял',
+            partial: '🟡 Частично понял',
+            needs_help: '🔴 Пока не понял'
+          };
+
+          const resultBox = document.createElement('div');
+          resultBox.className = 'result-box';
+          resultBox.textContent =
+            'Результат проверки: ' +
+            (resultNames[item.understanding_result] ||
+             item.understanding_result);
+
+          card.appendChild(resultBox);
+        }
+
+        parentSubmissionsList.appendChild(card);
+      });
+
+    } catch (error) {
+      parentSubmissionsMessage.textContent =
+        'Ошибка загрузки: ' + error.message;
+    }
+  }
+
   // Проверка доступа проверяющего
   async function checkAdmin() {
-    if (!tg || !tg.initData) return;
+    if (!tg || !tg.initData) {
+      parentSubmissionsMessage.textContent =
+        'Откройте приложение через Telegram-бота.';
+      return;
+    }
 
     try {
       const response = await fetch('/api/admin', {
@@ -507,30 +735,33 @@
         })
       });
 
-      if (!response.ok) return;
+      if (response.ok) {
+        const result = await response.json();
 
-      const result = await response.json();
+        if (result.isAdmin === true) {
+          parentPanel.classList.add('hidden');
+          parentNote.classList.add('hidden');
+          adminPanel.classList.remove('hidden');
 
-      if (result.isAdmin === true) {
-        parentPanel.classList.add('hidden');
-        parentNote.classList.add('hidden');
-        adminPanel.classList.remove('hidden');
+          document.getElementById('pageTitle').textContent =
+            'Кабинет проверяющего';
 
-        document.getElementById('pageTitle').textContent =
-          'Кабинет проверяющего';
+          document.getElementById('pageSubtitle').textContent =
+            'Здесь собраны задания родителей.';
 
-        document.getElementById('pageSubtitle').textContent =
-          'Здесь собраны задания родителей.';
-
-        await loadSubmissions();
+          await loadSubmissions();
+          return;
+        }
       }
 
     } catch (error) {
       console.error('Ошибка проверки доступа:', error);
     }
+
+    await loadParentSubmissions();
   }
 
-  // Получение списка заданий
+  // Получение списка заданий для проверяющего
   async function loadSubmissions() {
     adminMessage.textContent = 'Загружаем задания...';
     submissionsList.replaceChildren();
@@ -562,19 +793,17 @@
       adminMessage.textContent = 'Всего заданий: ' + submissions.length;
 
       submissions.forEach((item) => {
-        const child = Array.isArray(item.children)
-          ? item.children[0]
-          : item.children;
+        const child = getChild(item);
 
         const card = document.createElement('div');
         card.className = 'submission';
 
         const title = document.createElement('h3');
-        title.textContent = child?.nickname || 'Ребёнок';
+        title.textContent = child.nickname || 'Ребёнок';
         card.appendChild(title);
 
         const grade = document.createElement('p');
-        grade.textContent = 'Класс: ' + (child?.grade || 'не указан');
+        grade.textContent = 'Класс: ' + (child.grade || 'не указан');
         card.appendChild(grade);
 
         const subject = document.createElement('p');
@@ -584,7 +813,7 @@
         const statusNames = {
           new: 'Новое',
           reviewing: 'На проверке',
-          answered: 'Ожидает ответов',
+          answered: 'Ожидает проверки ответов',
           completed: 'Завершено'
         };
 
@@ -609,10 +838,21 @@
 
         card.appendChild(openButton);
 
-        // Поле для наводящих вопросов
+        if (item.parent_answers) {
+          const answersTitle = document.createElement('p');
+          answersTitle.style.fontWeight = 'bold';
+          answersTitle.style.marginTop = '16px';
+          answersTitle.textContent = 'Ответы ребёнка:';
+          card.appendChild(answersTitle);
+
+          const answersBox = document.createElement('div');
+          answersBox.className = 'questions-box';
+          answersBox.textContent = item.parent_answers;
+          card.appendChild(answersBox);
+        }
+
         const questionsLabel = document.createElement('label');
         questionsLabel.textContent = 'Наводящие вопросы к этому заданию';
-        questionsLabel.style.marginTop = '18px';
         card.appendChild(questionsLabel);
 
         const questionsInput = document.createElement('textarea');
@@ -620,16 +860,8 @@
         questionsInput.placeholder =
           'Впиши вопросы именно к этому заданию. Каждый вопрос можно начать с новой строки.';
         questionsInput.rows = 5;
-        questionsInput.style.width = '100%';
-        questionsInput.style.padding = '14px';
-        questionsInput.style.border = '1px solid #dedeee';
-        questionsInput.style.borderRadius = '12px';
-        questionsInput.style.fontSize = '16px';
-        questionsInput.style.fontFamily = 'Arial, sans-serif';
-        questionsInput.style.resize = 'vertical';
         card.appendChild(questionsInput);
 
-        // Кнопка сохранения вопросов
         const saveQuestionsButton = document.createElement('button');
         saveQuestionsButton.type = 'button';
         saveQuestionsButton.textContent = 'Сохранить вопросы';
@@ -637,7 +869,6 @@
 
         const questionsMessage = document.createElement('p');
         questionsMessage.className = 'subtitle';
-        questionsMessage.style.marginTop = '10px';
         card.appendChild(questionsMessage);
 
         saveQuestionsButton.addEventListener('click', async () => {
@@ -669,7 +900,9 @@
             const saveResult = await saveResponse.json();
 
             if (!saveResponse.ok) {
-              throw new Error(saveResult.error || 'Не удалось сохранить вопросы');
+              throw new Error(
+                saveResult.error || 'Не удалось сохранить вопросы'
+              );
             }
 
             questionsMessage.textContent = 'Вопросы сохранены.';
@@ -717,7 +950,9 @@
       const result = await response.json();
 
       if (!response.ok) {
-        throw new Error(result.error || 'Не удалось открыть фотографию');
+        throw new Error(
+          result.error || 'Не удалось открыть фотографию'
+        );
       }
 
       if (!result.photoUrl) {
@@ -730,7 +965,8 @@
       };
 
       fullPhoto.onerror = () => {
-        photoStatus.textContent = 'Не удалось загрузить фотографию.';
+        photoStatus.textContent =
+          'Не удалось загрузить фотографию.';
       };
 
       fullPhoto.src = result.photoUrl;
@@ -754,9 +990,15 @@
     loadSubmissions
   );
 
+  document.getElementById('parentRefreshButton').addEventListener(
+    'click',
+    loadParentSubmissions
+  );
+
   // Проверяем пользователя при открытии
   checkAdmin();
 </script>
 
 </body>
 </html>
+```
