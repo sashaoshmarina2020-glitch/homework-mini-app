@@ -380,6 +380,7 @@
 
   const parentSubmissionsMessage =
     document.getElementById('parentSubmissionsMessage');
+
   const parentSubmissionsList =
     document.getElementById('parentSubmissionsList');
 
@@ -389,6 +390,7 @@
 
   const switchToParentButton =
     document.getElementById('switchToParentButton');
+
   const backToAdminButton =
     document.getElementById('backToAdminButton');
 
@@ -601,7 +603,6 @@
       });
 
       const rawResponse = await response.text();
-
       let result;
 
       try {
@@ -782,7 +783,7 @@
 
       parentSubmissionsMessage.textContent =
         'Ошибка загрузки: ' +
-        (error.stack || error.message || String(error));
+        (error.message || String(error));
     }
   }
 
