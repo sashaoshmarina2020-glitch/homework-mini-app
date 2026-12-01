@@ -56,32 +56,47 @@ function verifyTelegram(initData) {
   }
 }
 
+async function supabaseGet(path, filters) {
+  const baseUrl = SUPABASE_URL.replace(/\/+$/, '');
+  const url = new URL(`${baseUrl}/rest/v1/${path}`);
+
+  Object.entries(filters).forEach(([key, value]) => {
+    url.searchParams.set(key, value);
+  });
+
+  return fetch(url.toString(), {
+    headers: {
+      apikey: SUPABASE_KEY,
+      Authorization: `Bearer ${SUPABASE_KEY}`,
+      'Content-Type': 'application/json'
+    }
+  });
+}
+
 module.exports = async (req, res) => {
   if (req.method !== 'POST') {
     return send(res, 405, { error: 'Method not allowed' });
   }
 
   if (!SUPABASE_URL || !SUPABASE_KEY || !TELEGRAM_BOT_TOKEN) {
-    return send(res, 500, { error: 'Server configuration error' });
+    return send(res, 500, {
+      error: 'Server configuration error'
+    });
   }
 
   const user = verifyTelegram(req.body?.initData);
 
   if (!user || !user.id) {
-    return send(res, 401, { error: 'Invalid Telegram authorization' });
+    return send(res, 401, {
+      error: 'Invalid Telegram authorization'
+    });
   }
 
   try {
-    const headers = {
-      apikey: SUPABASE_KEY,
-      Authorization: `Bearer ${SUPABASE_KEY}`,
-      'Content-Type': 'application/json'
-    };
-
-    const parentResponse = await fetch(
-      `${SUPABASE_URL}/rest/v1/parents?telegram_id=eq.${user.id}&select=id`,
-      { headers }
-    );
+    const parentResponse = await supabaseGet('parents', {
+      telegram_id: `eq.${user.id}`,
+      select: 'id'
+    });
 
     if (!parentResponse.ok) {
       return send(res, 500, {
@@ -98,10 +113,10 @@ module.exports = async (req, res) => {
 
     const parentId = parents[0].id;
 
-    const childrenResponse = await fetch(
-      `${SUPABASE_URL}/rest/v1/children?parent_id=eq.${parentId}&select=id,nickname,grade`,
-      { headers }
-    );
+    const childrenResponse = await supabaseGet('children', {
+      parent_id: `eq.${parentId}`,
+      select: 'id,nickname,grade'
+    });
 
     if (!childrenResponse.ok) {
       return send(res, 500, {
@@ -118,9 +133,13 @@ module.exports = async (req, res) => {
 
     const childIds = children.map(child => child.id);
 
-    const submissionsResponse = await fetch(
-      `${SUPABASE_URL}/rest/v1/homework_submissions?child_id=in.(${childIds.join(',')})&select=id,child_id,subject,status,guiding_questions,parent_answers,understanding_result,created_at&order=created_at.desc`,
-      { headers }
+    const submissionsResponse = await supabaseGet(
+      'homework_submissions',
+      {
+        child_id: `in.(${childIds.join(',')})`,
+        select: 'id,child_id,subject,status,guiding_questions,parent_answers,understanding_result,created_at',
+        order: 'created_at.desc'
+      }
     );
 
     if (!submissionsResponse.ok) {
@@ -139,7 +158,9 @@ module.exports = async (req, res) => {
       )
     }));
 
-    return send(res, 200, { submissions: result });
+    return send(res, 200, {
+      submissions: result
+    });
 
   } catch (error) {
     return send(res, 500, {
