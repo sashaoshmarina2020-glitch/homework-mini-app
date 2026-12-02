@@ -1,672 +1,455 @@
-
 <!DOCTYPE html>
 <html lang="ru">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#fff8ed">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#ffffff">
   <title>Проверка домашних заданий</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
-
   <style>
-    * {
-      box-sizing: border-box;
-    }
+    @import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap');
 
     :root {
-      --cream: #fff8ed;
-      --ink: #20202b;
-      --blue: #3655ed;
-      --red: #f04e40;
-      --yellow: #f8d83e;
-      --purple: #a68af4;
-      --green: #b7dca9;
+      --blue: #164bff;
+      --blue-dark: #103bd0;
+      --red: #f43135;
+      --yellow: #ffd629;
+      --ink: #111111;
+      --muted: #596184;
+      --pale: #f0f2ff;
+      --line: #dce1ff;
+      --white: #ffffff;
+      --shadow: 0 8px 26px rgba(27, 47, 125, .08);
     }
 
+    * { box-sizing: border-box; }
+    html { min-height: 100%; }
     body {
       margin: 0;
-      padding: 18px;
-      min-height: 100vh;
-      overflow-x: hidden;
-      background: var(--cream);
+      padding: max(16px, env(safe-area-inset-top)) 16px max(28px, env(safe-area-inset-bottom));
+      background: var(--white);
       color: var(--ink);
-      font-family: Arial, sans-serif;
+      font-family: 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      -webkit-font-smoothing: antialiased;
     }
-
-    /* Декоративные фигуры на фоне */
-
-    .background-art {
-      position: fixed;
-      inset: 0;
-      z-index: -1;
-      overflow: hidden;
-      pointer-events: none;
+    button, input, select, textarea { font: inherit; }
+    button { -webkit-tap-highlight-color: transparent; }
+    .container { width: 100%; max-width: 520px; margin: 0 auto; position: relative; }
+    .header { position: relative; padding: 34px 4px 22px; overflow: hidden; }
+    .header::before {
+      content: ""; position: absolute; width: 190px; height: 190px; border-radius: 50%;
+      background: var(--yellow); top: -118px; right: -92px; z-index: -1;
     }
-
-    .shape {
-      position: absolute;
-      opacity: .9;
-      animation: float 12s ease-in-out infinite alternate;
+    .header::after {
+      content: ""; position: absolute; width: 54px; height: 54px; border-radius: 50%;
+      background: var(--red); top: 72px; left: -42px; z-index: -1;
     }
-
-    .shape-one {
-      width: 250px;
-      height: 250px;
-      top: -90px;
-      right: -85px;
-      background: var(--yellow);
-      border-radius: 42% 58% 63% 37% / 43% 42% 58% 57%;
-      transform: rotate(25deg);
+    .brand-mark {
+      width: 42px; height: 7px; border-radius: 8px; background: var(--blue);
+      margin: 0 0 18px 2px;
     }
-
-    .shape-two {
-      width: 190px;
-      height: 240px;
-      top: 38%;
-      left: -125px;
-      background: var(--purple);
-      border-radius: 58% 42% 35% 65% / 48% 55% 45% 52%;
-      transform: rotate(-35deg);
-      animation-delay: -3s;
-    }
-
-    .shape-three {
-      width: 160px;
-      height: 160px;
-      bottom: 8%;
-      right: -75px;
-      background: var(--red);
-      border-radius: 38% 62% 55% 45% / 55% 35% 65% 45%;
-      transform: rotate(20deg);
-      animation-delay: -5s;
-    }
-
-    .shape-four {
-      width: 90px;
-      height: 90px;
-      top: 48%;
-      right: 7%;
-      background: var(--blue);
-      border-radius: 50% 50% 35% 65%;
-      transform: rotate(25deg);
-      animation-delay: -7s;
-    }
-
-    .shape-five {
-      width: 105px;
-      height: 105px;
-      bottom: -45px;
-      left: 18%;
-      background: var(--yellow);
-      border-radius: 43% 57% 62% 38%;
-      animation-delay: -2s;
-    }
-
-    @keyframes float {
-      from {
-        translate: 0 0;
-        rotate: -5deg;
-      }
-      to {
-        translate: 12px 20px;
-        rotate: 7deg;
-      }
-    }
-
-    .container {
-      position: relative;
-      max-width: 480px;
-      margin: 0 auto;
-    }
-
-    .header {
-      position: relative;
-      padding: 25px 8px 27px;
-    }
-
-    .header-label {
-      display: inline-block;
-      padding: 9px 15px;
-      background: var(--blue);
-      color: white;
-      border-radius: 30px 30px 30px 5px;
-      font-size: 10px;
-      font-weight: 800;
-      letter-spacing: 1.2px;
-      text-transform: uppercase;
-      transform: rotate(-2deg);
-    }
-
-    h1 {
-      max-width: 360px;
-      font-size: clamp(36px, 10vw, 48px);
-      line-height: .98;
-      letter-spacing: -2px;
-      margin: 22px 0 12px;
-      font-weight: 900;
-    }
-
-    h2 {
-      font-size: 24px;
-      line-height: 1.1;
-      letter-spacing: -1px;
-      margin: 0 0 12px;
-    }
-
-    h3 {
-      letter-spacing: -.5px;
-    }
-
-    .subtitle {
-      color: #77727a;
-      font-size: 14px;
-      line-height: 1.55;
-    }
-
-    .header-decoration {
-      position: absolute;
-      right: 10px;
-      top: 90px;
-      width: 62px;
-      height: 62px;
-      background: var(--red);
-      border-radius: 50% 50% 10% 50%;
-      transform: rotate(25deg);
-    }
-
-    .header-decoration::after {
-      content: "";
-      position: absolute;
-      width: 24px;
-      height: 24px;
-      background: var(--yellow);
-      border-radius: 50%;
-      right: -12px;
-      top: -9px;
-    }
-
+    h1 { margin: 0; max-width: 430px; font-size: clamp(30px, 8vw, 42px); line-height: 1.04; letter-spacing: -1.7px; font-weight: 800; }
+    h2 { margin: 0 0 10px; font-size: 23px; line-height: 1.15; letter-spacing: -.7px; font-weight: 800; }
+    h3 { margin: 0 0 8px; font-size: 18px; font-weight: 800; }
+    .subtitle { color: var(--muted); font-size: 14px; line-height: 1.55; }
+    .header .subtitle { max-width: 390px; margin: 12px 0 0; font-size: 15px; }
     .card {
-      position: relative;
-      background: rgba(255,255,255,.94);
-      border: 1px solid rgba(32,32,43,.08);
-      border-radius: 30px 30px 30px 8px;
-      padding: 24px;
-      margin-bottom: 18px;
-      box-shadow: 0 12px 35px rgba(48,42,70,.07);
-      overflow: hidden;
+      background: var(--white); border: 1px solid #edf0ff; border-radius: 22px;
+      padding: 20px; margin: 0 0 16px; box-shadow: var(--shadow);
+      animation: rise .32s ease both;
     }
-
-    .card::before {
-      content: "";
-      position: absolute;
-      width: 75px;
-      height: 75px;
-      border-radius: 50%;
-      background: var(--yellow);
-      opacity: .23;
-      right: -30px;
-      top: -35px;
-      pointer-events: none;
-    }
-
-    label {
-      display: block;
-      font-size: 14px;
-      font-weight: 800;
-      margin: 20px 0 9px;
-    }
-
+    @keyframes rise { from { opacity: 0; transform: translateY(7px); } to { opacity: 1; transform: translateY(0); } }
+    label { display: block; margin: 18px 0 8px; font-size: 14px; font-weight: 800; }
     input, select, textarea {
-      width: 100%;
-      padding: 15px;
-      border: 1.5px solid #e8e4df;
-      border-radius: 16px;
-      background: #fffdfa;
-      color: var(--ink);
-      font-size: 16px;
-      outline: none;
-      font-family: Arial, sans-serif;
-      transition: border-color .2s, box-shadow .2s;
+      width: 100%; min-height: 50px; padding: 13px 15px; border: 1.5px solid var(--line);
+      border-radius: 13px; background: #fff; color: var(--ink); font-size: 15px; outline: none;
+      transition: border-color .18s ease, box-shadow .18s ease;
     }
-
-    input:focus, select:focus, textarea:focus {
-      border-color: var(--blue);
-      box-shadow: 0 0 0 4px rgba(54,85,237,.1);
-    }
-
-    textarea {
-      line-height: 1.55;
-      resize: vertical;
-    }
-
+    textarea { min-height: 110px; line-height: 1.5; resize: vertical; }
+    input:focus, select:focus, textarea:focus { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(22,75,255,.09); }
     .upload {
-      display: block;
-      padding: 28px 17px;
-      border: 2px dashed var(--blue);
-      border-radius: 25px 25px 25px 7px;
-      text-align: center;
-      background: #f1f2ff;
-      cursor: pointer;
-      margin-top: 8px;
-      line-height: 1.5;
-      font-weight: 800;
-      transition: transform .2s, background .2s;
+      display: block; padding: 26px 16px; margin-top: 8px; border: 1.8px dashed var(--blue);
+      border-radius: 18px; text-align: center; background: #f7f8ff; cursor: pointer;
+      color: var(--blue); font-size: 16px; font-weight: 800;
+      transition: background .2s ease, transform .2s ease;
     }
-
-    .upload:active {
-      transform: scale(.98);
-      background: #e8eaff;
-    }
-
-    .upload small {
-      display: block;
-      color: #77727a;
-      font-size: 12px;
-      font-weight: 400;
-      margin-top: 7px;
-    }
-
-    #photo {
-      display: none;
-    }
-
-    #preview {
-      display: none;
-      width: 100%;
-      max-height: 260px;
-      object-fit: contain;
-      margin-top: 15px;
-      border-radius: 18px;
-    }
-
+    .upload:active { transform: scale(.99); background: #edf0ff; }
+    .upload-mark { display: block; width: 42px; height: 32px; border: 3px solid var(--blue); border-radius: 7px; margin: 0 auto 13px; position: relative; }
+    .upload-mark::before { content: ""; position: absolute; width: 8px; height: 8px; border: 2px solid var(--blue); border-radius: 50%; top: 4px; right: 5px; }
+    .upload-mark::after { content: ""; position: absolute; left: 5px; bottom: 4px; width: 24px; height: 13px; border-left: 3px solid var(--blue); border-top: 3px solid var(--blue); transform: skewY(-32deg) rotate(25deg); }
+    .upload small { display: block; margin-top: 6px; color: var(--muted); font-size: 12px; font-weight: 500; }
+    #photo { display: none; }
+    #preview { display: none; width: 100%; max-height: 280px; object-fit: contain; margin-top: 14px; border-radius: 14px; background: #f5f6ff; }
     button {
-      width: 100%;
-      border: none;
-      border-radius: 18px 18px 18px 5px;
-      padding: 17px;
-      margin-top: 14px;
-      background: var(--blue);
-      color: white;
-      font-size: 15px;
-      font-weight: 800;
-      cursor: pointer;
-      transition: transform .18s, filter .18s, opacity .18s;
+      width: 100%; min-height: 52px; border: 0; border-radius: 15px; padding: 14px 17px;
+      margin-top: 12px; background: var(--blue); color: white; font-size: 15px; font-weight: 800;
+      cursor: pointer; transition: transform .16s ease, background .16s ease, box-shadow .16s ease;
+      box-shadow: 0 6px 15px rgba(22,75,255,.16);
     }
-
-    button:active {
-      transform: scale(.97);
+    button:active { transform: scale(.985); background: var(--blue-dark); }
+    button:disabled { opacity: .55; cursor: not-allowed; transform: none; }
+    .secondary { background: var(--pale); color: var(--blue); box-shadow: none; }
+    .secondary:active { background: #e4e8ff; }
+    .mode-switch { background: var(--yellow); color: var(--ink); box-shadow: none; }
+    #message, .inline-message {
+      display: none; margin-top: 14px; padding: 13px 14px; border-radius: 13px;
+      font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; white-space: pre-wrap;
     }
-
-    button:disabled {
-      opacity: .55;
-      cursor: not-allowed;
-    }
-
-    .secondary {
-      background: var(--ink);
-      color: white;
-    }
-
-    .mode-switch {
-      background: var(--yellow);
-      color: var(--ink);
-    }
-
-    #message {
-      display: none;
-      margin-top: 18px;
-      padding: 14px;
-      border-radius: 16px;
-      font-size: 14px;
-      line-height: 1.5;
-      overflow-wrap: anywhere;
-      white-space: pre-wrap;
-    }
-
-    .success {
-      display: block !important;
-      background: #e8f5e3;
-      color: #28613a;
-    }
-
-    .error {
-      display: block !important;
-      background: #ffe9e6;
-      color: #a52b2b;
-    }
-
-    .note {
-      margin: 25px 10px 15px;
-      text-align: center;
-      color: #77727a;
-      font-size: 12px;
-      line-height: 1.6;
-    }
-
+    .success { display: block !important; background: #eaf7ee; color: #176b35; }
+    .error { display: block !important; background: #fff0f0; color: #a52b2b; }
+    .note { margin: 22px 4px 8px; color: var(--muted); text-align: center; font-size: 12px; line-height: 1.55; }
+    .section-heading { margin: 24px 0 8px; }
     .submission {
-      border: 1px solid #eee9e4;
-      border-radius: 23px 23px 23px 7px;
-      padding: 18px;
-      margin-top: 15px;
-      background: #fffdfa;
-      box-shadow: 0 7px 20px rgba(48,42,70,.04);
-      overflow-wrap: anywhere;
+      padding: 17px; margin-top: 13px; border: 1px solid #e8ebfb;
+      border-radius: 18px; background: #fff; box-shadow: 0 5px 18px rgba(27,47,125,.055);
     }
-
-    .submission h3 {
-      margin: 0 0 10px;
-      font-size: 19px;
-    }
-
-    .submission p {
-      margin: 7px 0;
-      font-size: 14px;
-      line-height: 1.5;
-      overflow-wrap: anywhere;
-    }
-
+    .submission p { margin: 7px 0; font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; }
+    .submission label { margin-top: 15px; }
     .questions-box {
-      margin-top: 12px;
-      padding: 16px;
-      border-radius: 18px 18px 18px 5px;
-      background: #f0efff;
+      margin-top: 10px; padding: 14px; border-radius: 14px; background: var(--pale);
+      color: #20264b; line-height: 1.6; font-size: 14px; white-space: pre-wrap; overflow-wrap: anywhere;
       border-left: 4px solid var(--blue);
-      line-height: 1.65;
-      font-size: 14px;
-      white-space: pre-wrap;
-      overflow-wrap: anywhere;
     }
-
     .result-box {
-      margin-top: 12px;
-      padding: 16px;
-      border-radius: 18px 18px 18px 5px;
-      background: var(--yellow);
-      color: var(--ink);
-      font-weight: 800;
-      font-size: 14px;
+      margin-top: 12px; padding: 14px; border-radius: 14px; background: #fff7d6;
+      color: var(--ink); font-weight: 800; font-size: 14px; border-left: 4px solid var(--yellow);
     }
-
-    .evaluation-title {
-      margin-top: 18px;
-      font-weight: 800;
-      font-size: 14px;
-    }
-
-    .result-button {
-      margin-top: 9px;
-    }
-
-    .result-understood {
-      background: #37834f;
-    }
-
-    .result-partial {
-      background: var(--yellow);
-      color: var(--ink);
-    }
-
-    .result-needs-help {
-      background: var(--red);
-    }
-
-    .hidden {
-      display: none !important;
-    }
-
-    /* Навигация между экранами */
-
-    .screen-nav {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 9px;
-      padding: 7px;
-      margin: 0 0 17px;
-      background: rgba(255,255,255,.78);
-      border: 1px solid rgba(32,32,43,.07);
-      border-radius: 22px;
-    }
-
-    .screen-nav button {
-      margin: 0;
-      padding: 13px 8px;
-      border-radius: 16px;
-      background: transparent;
-      color: #77727a;
-      font-size: 13px;
-    }
-
-    .screen-nav button.active {
-      background: var(--blue);
-      color: white;
-      box-shadow: 0 5px 13px rgba(54,85,237,.2);
-    }
-
-    .screen-heading {
-      margin-bottom: 20px;
-    }
-
-    .screen-kicker {
-      display: inline-block;
-      margin-bottom: 12px;
-      color: var(--red);
-      font-size: 11px;
-      font-weight: 900;
-      letter-spacing: 1.4px;
-      text-transform: uppercase;
-    }
-
+    .evaluation-title { margin-top: 18px; font-weight: 800; font-size: 15px; }
+    .result-button { margin-top: 9px; box-shadow: none; }
+    .result-understood { background: var(--blue); }
+    .result-partial { background: var(--yellow); color: var(--ink); }
+    .result-needs-help { background: var(--red); }
+    .hidden { display: none !important; }
+    .divider { height: 1px; background: #edf0ff; margin: 20px 0; }
     #photoModal {
+      position: fixed; inset: 0; z-index: 1000; background: rgba(8,12,30,.94); padding: 20px;
+      display: flex; flex-direction: column; justify-content: center; align-items: center;
+    }
+    #photoModal img { max-width: 100%; max-height: 75vh; object-fit: contain; border-radius: 12px; background: white; }
+    #closePhoto { max-width: 200px; background: white; color: var(--ink); box-shadow: none; }
+    #photoStatus { color: white; margin-bottom: 15px; text-align: center; }
+    .status-pill { display: inline-block; padding: 6px 10px; border-radius: 20px; background: #f0f2ff; color: var(--blue); font-size: 12px; font-weight: 800; }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+    body {
+      background: #fffaf6;
+      position: relative;
+      isolation: isolate;
+      overflow-x: hidden;
+    }
+    body::before, body::after {
+      content: "";
       position: fixed;
-      inset: 0;
-      z-index: 1000;
-      background: rgba(25,24,34,.95);
-      padding: 20px;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      align-items: center;
+      pointer-events: none;
+      z-index: -1;
     }
-
-    #photoModal img {
-      max-width: 100%;
-      max-height: 75vh;
-      object-fit: contain;
-      border-radius: 18px;
-      background: white;
+    body::before {
+      width: 270px; height: 300px; top: -150px; right: -125px;
+      background: var(--blue);
+      border-radius: 0 0 0 78%;
+      transform: rotate(-8deg);
     }
-
-    #closePhoto {
-      max-width: 200px;
-      background: white;
-      color: var(--ink);
+    body::after {
+      width: 250px; height: 250px; left: -145px; bottom: -130px;
+      background: var(--red);
+      border-radius: 50%;
     }
-
-    #photoStatus {
-      color: white;
-      margin-bottom: 15px;
-      text-align: center;
+    .container::before {
+      content: "";
+      position: fixed;
+      pointer-events: none;
+      z-index: -1;
+      width: 210px; height: 210px;
+      left: -155px; top: 38%;
+      background: var(--yellow);
+      border-radius: 48% 52% 62% 38% / 42% 48% 52% 58%;
+      transform: rotate(28deg);
     }
-
+    .container::after {
+      content: "";
+      position: fixed;
+      pointer-events: none;
+      z-index: -1;
+      width: 190px; height: 190px;
+      right: -132px; top: 44%;
+      border: 4px solid var(--ink);
+      border-left-color: transparent;
+      border-radius: 50%;
+      transform: rotate(28deg);
+    }
+    .header { padding-top: 40px; }
+    .brand-mark { width: 48px; height: 8px; border-radius: 10px; }
+    .header h1 { max-width: 360px; }
+    .card {
+      background: rgba(255,255,255,.94);
+      border: 1px solid rgba(226,229,242,.85);
+      border-radius: 26px;
+      box-shadow: 0 9px 28px rgba(20,35,90,.075);
+    }
+    .parent-screen { animation: screenIn .28s ease both; }
+    @keyframes screenIn {
+      from { opacity: 0; transform: translateY(9px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .home-hero {
+      position: relative; overflow: hidden; min-height: 260px;
+      padding: 27px 22px 24px; border-radius: 26px;
+      background: #fff; border: 1px solid #eceef6;
+      box-shadow: var(--shadow);
+    }
+    .home-hero::before {
+      content: ""; position: absolute; width: 190px; height: 210px;
+      right: -75px; top: -92px; background: var(--blue);
+      border-radius: 0 0 0 72%; transform: rotate(-10deg);
+    }
+    .home-hero::after {
+      content: ""; position: absolute; width: 130px; height: 130px;
+      left: -75px; bottom: -65px; background: var(--yellow);
+      border-radius: 50%;
+    }
+    .hero-kicker, .home-hero h2, .home-hero p, .home-hero button {
+      position: relative; z-index: 1;
+    }
+    .hero-kicker {
+      display: inline-block; padding: 7px 11px; margin-bottom: 22px;
+      border-radius: 30px; background: #fff2b7; font-size: 11px;
+      font-weight: 800; letter-spacing: .08em; text-transform: uppercase;
+    }
+    .home-hero h2 {
+      max-width: 260px; margin: 0 0 10px;
+      font-size: clamp(32px, 9vw, 42px); line-height: 1.02;
+      letter-spacing: -1.5px;
+    }
+    .home-hero p { max-width: 255px; margin: 0; color: var(--muted); line-height: 1.5; }
+    .home-hero button {
+      max-width: 270px; margin-top: 22px; background: var(--ink);
+      border-radius: 40px; box-shadow: none;
+    }
+    .home-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; }
+    .stat-tile {
+      padding: 16px; border: 1px solid #eceef6; border-radius: 20px;
+      background: rgba(255,255,255,.95); box-shadow: var(--shadow);
+    }
+    .stat-tile strong { display: block; font-size: 28px; line-height: 1.1; }
+    .stat-tile span { display: block; margin-top: 5px; color: var(--muted); font-size: 12px; }
+    .screen-topline { display:flex; align-items:center; gap:12px; margin-bottom:16px; }
+    .back-circle {
+      width: 44px; min-width:44px; height:44px; min-height:44px; padding:0;
+      margin:0; border-radius:50%; background:#fff; color:var(--ink);
+      border:1px solid #eceef6; box-shadow:var(--shadow); font-size:21px;
+    }
+    .screen-topline h2 { margin:0; }
+    .bottom-nav {
+      display:grid; grid-template-columns:repeat(3,1fr); gap:8px;
+      position:sticky; bottom:8px; z-index:20; margin:18px 0 4px;
+      padding:9px; border:1px solid rgba(230,232,242,.9);
+      border-radius:22px; background:rgba(255,255,255,.94);
+      box-shadow:0 8px 26px rgba(20,35,90,.12);
+      backdrop-filter:blur(14px);
+    }
+    .bottom-nav button {
+      min-height:56px; margin:0; padding:7px 4px; border-radius:15px;
+      background:transparent; color:var(--ink); box-shadow:none;
+      font-size:11px; font-weight:800;
+    }
+    .bottom-nav button .nav-symbol { display:block; font-size:20px; line-height:1.2; margin-bottom:3px; }
+    .bottom-nav button.active { background:var(--blue); color:white; }
+    .bottom-nav button:active { background:var(--blue-dark); color:white; }
+    .screen-intro {
+      padding:20px; margin-bottom:15px; border-radius:22px;
+      background:#fff; border:1px solid #eceef6;
+    }
+    .screen-intro p { margin:0; }
+    .screen-intro .accent-line {
+      width:42px; height:6px; border-radius:8px; background:var(--red); margin-bottom:14px;
+    }
+    .result-screen-card {
+      padding:18px; margin-top:12px; border:1px solid #eceef6;
+      border-radius:20px; background:#fff; box-shadow:var(--shadow);
+    }
+    .result-screen-card strong { display:block; font-size:18px; margin-bottom:5px; }
+    .result-screen-card .result-box { margin-top:10px; }
+    .screen-back { margin-bottom:14px; }
+    .hidden { display:none !important; }
     @media (max-width: 360px) {
-      body {
-        padding: 12px;
-      }
-
-      .card {
-        padding: 19px;
-      }
-
-      .header-decoration {
-        width: 45px;
-        height: 45px;
-      }
+      body { padding-left:12px; padding-right:12px; }
+      .home-stats { gap:8px; }
+      .home-hero { padding:23px 18px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .parent-screen { animation:none !important; }
     }
 
-    @media (prefers-reduced-motion: reduce) {
-      *, *::before, *::after {
-        animation-duration: .01ms !important;
-        transition-duration: .01ms !important;
-      }
+    .header-row {
+      display:flex; align-items:center; justify-content:space-between; gap:12px;
+      position:relative; z-index:2; margin-bottom:18px;
+    }
+    .header-row .brand-mark { margin:0; }
+    .account-top-button {
+      width:auto; min-height:42px; margin:0; padding:10px 15px;
+      border-radius:30px; background:var(--ink); color:#fff;
+      font-size:12px; box-shadow:none;
+    }
+    .cabinet-heading { display:flex; align-items:center; gap:12px; margin-bottom:18px; }
+    .cabinet-heading h2 { margin:0; }
+    .cabinet-tabs {
+      display:grid; grid-template-columns:repeat(3,1fr); gap:6px;
+      padding:5px; border-radius:15px; background:#f0f2ff; margin-bottom:20px;
+    }
+    .cabinet-tabs button {
+      min-height:42px; margin:0; padding:8px 4px; border-radius:11px;
+      background:transparent; color:var(--ink); box-shadow:none;
+      font-size:11px;
+    }
+    .cabinet-tabs button.active { background:var(--blue); color:#fff; }
+    .cabinet-panel h3 { margin-bottom:7px; }
+    .analytics-total {
+      display:flex; align-items:center; gap:15px; padding:18px;
+      margin-top:16px; border-radius:18px; background:#111; color:#fff;
+    }
+    .analytics-total strong { font-size:36px; line-height:1; }
+    .analytics-total span { font-size:13px; line-height:1.4; }
+    .analytics-row { margin-top:18px; }
+    .analytics-row-head {
+      display:flex; justify-content:space-between; gap:10px;
+      margin-bottom:8px; font-size:13px; font-weight:800;
+    }
+    .analytics-track { height:12px; border-radius:20px; background:#edf0ff; overflow:hidden; }
+    .analytics-fill { height:100%; border-radius:20px; transition:width .4s ease; }
+    .analytics-fill.understood { background:var(--blue); }
+    .analytics-fill.partial { background:var(--yellow); }
+    .analytics-fill.needs-help { background:var(--red); }
+    .empty-state {
+      margin-top:14px; padding:16px; border-radius:16px;
+      background:#f5f6ff; color:var(--muted); font-size:13px; line-height:1.5;
+    }
+    .profile-item {
+      display:flex; justify-content:space-between; gap:12px; align-items:center;
+      padding:14px 0; border-bottom:1px solid #edf0ff; font-size:14px;
+    }
+    .profile-item:last-child { border-bottom:0; }
+    .profile-item span { color:var(--muted); font-size:12px; }
+    @media (max-width: 360px) {
+      .cabinet-tabs button { font-size:10px; }
+      .account-top-button { font-size:11px; padding:9px 12px; }
     }
   </style>
 </head>
-
 <body>
-
-<div class="background-art" aria-hidden="true">
-  <div class="shape shape-one"></div>
-  <div class="shape shape-two"></div>
-  <div class="shape shape-three"></div>
-  <div class="shape shape-four"></div>
-  <div class="shape shape-five"></div>
-</div>
-
 <div class="container">
-
-  <div class="header">
-    <div class="header-label">Понимание важнее ответа</div>
-    <div class="header-decoration"></div>
-
+  <header class="header">
+    <div class="header-row">
+      <div class="brand-mark"></div>
+      <button type="button" class="account-top-button" id="openCabinetButton">Личный кабинет ↗</button>
+    </div>
     <h1 id="pageTitle">Домашние задания</h1>
+    <div class="subtitle" id="pageSubtitle">Отправьте фотографию задания, чтобы проверить понимание ребёнка.</div>
+  </header>
 
-    <div class="subtitle" id="pageSubtitle">
-      Помогаем увидеть, как ребёнок думает и рассуждает.
-    </div>
-  </div>
+  <main>
+    <section id="parentPanel">
+      <button type="button" class="secondary hidden" id="backToAdminButton">Вернуться в кабинет проверяющего</button>
 
-  <!-- Родительский экран -->
+      <section id="homeScreen" class="parent-screen">
+        <div class="home-hero">
+          <div class="hero-kicker">Проверка понимания</div>
+          <h2>Привет!</h2>
+          <p>Домашние задания — не только про правильный ответ. Важно понять, как ребёнок рассуждает.</p>
+          <button type="button" id="goUploadButton">＋ Добавить задание</button>
+        </div>
+        <div class="home-stats">
+          <div class="stat-tile"><strong id="homeTaskCount">—</strong><span>Мои задания</span></div>
+          <div class="stat-tile"><strong id="homeResultCount">—</strong><span>Проверено</span></div>
+        </div>
+        <div class="screen-intro" style="margin-top:14px">
+          <div class="accent-line"></div>
+          <h2>Как это работает?</h2>
+          <p class="subtitle">Загрузите фотографию, задайте ребёнку наводящие вопросы и посмотрите результат проверки понимания.</p>
+        </div>
+      </section>
 
-  <div class="card" id="parentPanel">
+      <section id="uploadScreen" class="card parent-screen hidden">
+        <div class="screen-topline">
+          <button type="button" class="back-circle" id="backFromUpload" aria-label="Назад">←</button>
+          <h2>Добавить задание</h2>
+        </div>
+        <p class="subtitle">Загрузите фотографию работы и укажите, кому она принадлежит.</p>
+        <form id="homeworkForm">
+          <label for="nickname">Имя ребёнка</label>
+          <input type="text" id="nickname" placeholder="Например, Маша" maxlength="50" required>
 
-    <button
-      type="button"
-      class="secondary hidden"
-      id="backToAdminButton"
-    >
-      Вернуться в кабинет проверяющего
-    </button>
+          <label for="grade">Класс</label>
+          <select id="grade" required>
+            <option value="">Выберите класс</option>
+            <option>1 класс</option><option>2 класс</option><option>3 класс</option>
+            <option>4 класс</option><option>5 класс</option><option>6 класс</option>
+            <option>7 класс</option><option>8 класс</option><option>9 класс</option>
+            <option>10 класс</option><option>11 класс</option>
+          </select>
 
-    <div class="screen-nav" id="parentNavigation">
-      <button type="button" class="active" id="newTaskTab">
-        Новое задание
-      </button>
-      <button type="button" id="myTasksTab">
-        Мои задания
-      </button>
-    </div>
+          <label>Фотография задания</label>
+          <label class="upload" for="photo">
+            <span class="upload-mark" aria-hidden="true"></span>
+            Выберите фотографию
+            <small>Или сделайте снимок камерой телефона</small>
+          </label>
+          <input type="file" id="photo" accept="image/*" required>
+          <img id="preview" alt="Предпросмотр фотографии">
+          <button type="submit" id="submitButton">Отправить на проверку <span aria-hidden="true">→</span></button>
+          <div id="message"></div>
+        </form>
+      </section>
 
-    <!-- Экран отправки задания -->
+      <section id="cabinetScreen" class="parent-screen hidden">
+        <div class="card">
+          <div class="cabinet-heading">
+            <button type="button" class="back-circle" id="backFromCabinet" aria-label="На главную">←</button>
+            <h2>Личный кабинет</h2>
+          </div>
+          <nav class="cabinet-tabs" id="cabinetTabs" aria-label="Разделы личного кабинета">
+            <button type="button" class="active" data-cabinet="tasks">Мои задания</button>
+            <button type="button" data-cabinet="analytics">Аналитика</button>
+            <button type="button" data-cabinet="account">Мой аккаунт</button>
+          </nav>
 
-    <div id="newTaskScreen" class="parent-screen">
+          <section id="tasksScreen" class="cabinet-panel">
+            <h3>Мои задания</h3>
+            <p class="subtitle">Здесь собраны все отправленные задания и их текущий статус.</p>
+            <button type="button" class="secondary" id="parentRefreshButton">Обновить задания</button>
+            <div id="parentSubmissionsMessage" class="subtitle" style="margin-top:12px"></div>
+            <div id="parentSubmissionsList"></div>
+          </section>
 
-      <div class="screen-heading">
-        <div class="screen-kicker">Шаг 01 / Отправка</div>
-        <h2>Добавить задание</h2>
-        <p class="subtitle">
-          Загрузите фотографию задания. Проверяющий подготовит вопросы,
-          которые помогут понять ход мыслей ребёнка.
-        </p>
-      </div>
+          <section id="analyticsScreen" class="cabinet-panel hidden">
+            <h3>Аналитика ребёнка</h3>
+            <p class="subtitle">Статистика рассчитывается только по заданиям, которые уже проверены.</p>
+            <label for="analyticsChildSelect">Выберите ребёнка</label>
+            <select id="analyticsChildSelect" class="analytics-select">
+              <option value="">Пока нет детей</option>
+            </select>
+            <div id="analyticsContent"></div>
+          </section>
 
-      <form id="homeworkForm">
+          <section id="accountScreen" class="cabinet-panel hidden">
+            <h3>Мой аккаунт</h3>
+            <div id="parentAccountInfo" class="screen-intro"></div>
+            <h3 style="margin-top:20px">Профили детей</h3>
+            <p class="subtitle">Здесь отображаются дети, для которых уже отправлялись задания.</p>
+            <div id="childProfilesList"></div>
+          </section>
+        </div>
+      </section>
+    </section>
 
-        <label for="nickname">Имя ребёнка</label>
-        <input
-          type="text"
-          id="nickname"
-          placeholder="Например, Маша"
-          maxlength="50"
-          required
-        >
-
-        <label for="grade">Класс</label>
-        <select id="grade" required>
-          <option value="">Выберите класс</option>
-          <option>1 класс</option>
-          <option>2 класс</option>
-          <option>3 класс</option>
-          <option>4 класс</option>
-          <option>5 класс</option>
-          <option>6 класс</option>
-          <option>7 класс</option>
-          <option>8 класс</option>
-          <option>9 класс</option>
-          <option>10 класс</option>
-          <option>11 класс</option>
-        </select>
-
-        <label>Фотография задания</label>
-
-        <label class="upload" for="photo">
-          Выбрать фотографию
-          <small>
-            Можно сделать снимок или выбрать его из галереи
-          </small>
-        </label>
-
-        <input type="file" id="photo" accept="image/*" required>
-
-        <img id="preview" alt="Предпросмотр фотографии">
-
-        <button type="submit" id="submitButton">
-          Отправить задание
-        </button>
-
-        <div id="message"></div>
-      </form>
-    </div>
-
-    <!-- Экран списка заданий -->
-
-    <div id="myTasksScreen" class="parent-screen hidden">
-
-      <div class="screen-heading">
-        <div class="screen-kicker">Шаг 02 / Результат</div>
-        <h2>Мои задания</h2>
-        <p class="subtitle">
-          Здесь появятся вопросы проверяющего. После беседы с ребёнком
-          внесите его ответы.
-        </p>
-      </div>
-
-      <button type="button" class="secondary" id="parentRefreshButton">
-        Обновить задания
-      </button>
-
-      <div id="parentSubmissionsMessage" class="subtitle"></div>
-      <div id="parentSubmissionsList"></div>
-    </div>
-
-  </div>
-
-  <!-- Кабинет проверяющего -->
-
-  <div class="card hidden" id="adminPanel">
-
-    <div class="screen-heading">
-      <div class="screen-kicker">Рабочее пространство</div>
+    <section class="card hidden" id="adminPanel">
       <h2>Кабинет проверяющего</h2>
-      <p class="subtitle">
-        Здесь находятся задания, вопросы и ответы детей.
-      </p>
-    </div>
-
-    <button
-      type="button"
-      class="mode-switch"
-      id="switchToParentButton"
-    >
-      Посмотреть как родитель
-    </button>
-
-    <button type="button" id="refreshButton">
-      Обновить список
-    </button>
-
-    <div id="adminMessage" class="subtitle"></div>
-    <div id="submissionsList"></div>
-  </div>
+      <p class="subtitle">Поступившие задания и ответы детей.</p>
+      <button type="button" class="mode-switch" id="switchToParentButton">Посмотреть как родитель</button>
+      <button type="button" id="refreshButton">Обновить список</button>
+      <div id="adminMessage" class="subtitle" style="margin-top:12px"></div>
+      <div id="submissionsList"></div>
+    </section>
+  </main>
 
   <div id="photoModal" class="hidden">
     <div id="photoStatus">Загружаем фотографию...</div>
@@ -674,79 +457,55 @@
     <button id="closePhoto" type="button">Закрыть</button>
   </div>
 
-  <div class="note" id="parentNote">
-    Здесь важен не только правильный ответ,
-    но и то, как ребёнок самостоятельно рассуждает.
-  </div>
-
+  <footer class="note" id="parentNote">Проверяем не только ответ, но и понимание.</footer>
 </div>
 
 <script>
   const tg = window.Telegram?.WebApp;
-
-  if (tg) {
-    tg.ready();
-    tg.expand();
-  }
+  if (tg) { tg.ready(); tg.expand(); }
 
   const form = document.getElementById('homeworkForm');
   const photoInput = document.getElementById('photo');
   const preview = document.getElementById('preview');
   const message = document.getElementById('message');
-  const button = document.getElementById('submitButton');
-
+  const submitButton = document.getElementById('submitButton');
   const parentPanel = document.getElementById('parentPanel');
   const adminPanel = document.getElementById('adminPanel');
   const parentNote = document.getElementById('parentNote');
-
   const adminMessage = document.getElementById('adminMessage');
   const submissionsList = document.getElementById('submissionsList');
-
-  const parentSubmissionsMessage =
-    document.getElementById('parentSubmissionsMessage');
-
-  const parentSubmissionsList =
-    document.getElementById('parentSubmissionsList');
-
+  const parentSubmissionsMessage = document.getElementById('parentSubmissionsMessage');
+  const parentSubmissionsList = document.getElementById('parentSubmissionsList');
   const photoModal = document.getElementById('photoModal');
   const fullPhoto = document.getElementById('fullPhoto');
   const photoStatus = document.getElementById('photoStatus');
-
-  const switchToParentButton =
-    document.getElementById('switchToParentButton');
-
-  const backToAdminButton =
-    document.getElementById('backToAdminButton');
-
-  const newTaskTab = document.getElementById('newTaskTab');
-  const myTasksTab = document.getElementById('myTasksTab');
-  const newTaskScreen = document.getElementById('newTaskScreen');
-  const myTasksScreen = document.getElementById('myTasksScreen');
+  const switchToParentButton = document.getElementById('switchToParentButton');
+  const backToAdminButton = document.getElementById('backToAdminButton');
+  const homeScreen = document.getElementById('homeScreen');
+  const uploadScreen = document.getElementById('uploadScreen');
+  const tasksScreen = document.getElementById('tasksScreen');
+  const analyticsScreen = document.getElementById('analyticsScreen');
+  const accountScreen = document.getElementById('accountScreen');
+  const cabinetScreen = document.getElementById('cabinetScreen');
+  const cabinetTabs = document.getElementById('cabinetTabs');
+  const analyticsChildSelect = document.getElementById('analyticsChildSelect');
+  const analyticsContent = document.getElementById('analyticsContent');
+  const parentAccountInfo = document.getElementById('parentAccountInfo');
+  const childProfilesList = document.getElementById('childProfilesList');
+  const openCabinetButton = document.getElementById('openCabinetButton');
+  const homeTaskCount = document.getElementById('homeTaskCount');
+  const homeResultCount = document.getElementById('homeResultCount');
 
   let selectedPhoto = null;
   let isAdmin = false;
+  let parentSubmissions = [];
+  let selectedAnalyticsChild = '';
 
-  function showParentScreen(screen) {
-    const showNewTask = screen === 'new';
-
-    newTaskScreen.classList.toggle('hidden', !showNewTask);
-    myTasksScreen.classList.toggle('hidden', showNewTask);
-
-    newTaskTab.classList.toggle('active', showNewTask);
-    myTasksTab.classList.toggle('active', !showNewTask);
-
-    if (!showNewTask) {
-      loadParentSubmissions();
-    }
-  }
-
-  newTaskTab.addEventListener('click', () => {
-    showParentScreen('new');
-  });
-
-  myTasksTab.addEventListener('click', () => {
-    showParentScreen('tasks');
-  });
+  const resultNames = {
+    understood: 'Понял',
+    partial: 'Частично понял',
+    needs_help: 'Пока не понял'
+  };
 
   function showMessage(text, type) {
     message.textContent = text;
@@ -759,63 +518,74 @@
     return item.children || {};
   }
 
-  const resultNames = {
-    understood: 'Понял',
-    partial: 'Частично понял',
-    needs_help: 'Пока не понял'
-  };
+  function showParentScreen(screenName) {
+    const screens = { home: homeScreen, upload: uploadScreen, cabinet: cabinetScreen };
+    Object.entries(screens).forEach(([name, element]) => {
+      element.classList.toggle('hidden', name !== screenName);
+    });
+    if (screenName === 'cabinet') {
+      showCabinetTab('tasks');
+    }
+  }
+
+  function showCabinetTab(tabName) {
+    const panels = { tasks: tasksScreen, analytics: analyticsScreen, account: accountScreen };
+    Object.entries(panels).forEach(([name, element]) => {
+      element.classList.toggle('hidden', name !== tabName);
+    });
+    cabinetTabs.querySelectorAll('button[data-cabinet]').forEach((button) => {
+      button.classList.toggle('active', button.dataset.cabinet === tabName);
+    });
+    if (tabName === 'analytics') renderAnalytics();
+    if (tabName === 'account') renderAccount();
+    if (tabName === 'tasks') loadParentSubmissions();
+  }
 
   function showParentMode() {
     adminPanel.classList.add('hidden');
     parentPanel.classList.remove('hidden');
     parentNote.classList.remove('hidden');
-
+    openCabinetButton.classList.remove('hidden');
     backToAdminButton.classList.toggle('hidden', !isAdmin);
-
-    document.getElementById('pageTitle').textContent =
-      'Домашние задания';
-
-    document.getElementById('pageSubtitle').textContent =
-      'Помогаем увидеть, как ребёнок думает и рассуждает.';
-
-    showParentScreen('new');
+    document.getElementById('pageTitle').textContent = 'Домашние задания';
+    document.getElementById('pageSubtitle').textContent = '';
+    showParentScreen('home');
+    loadParentSubmissions();
   }
 
   function showAdminMode() {
     parentPanel.classList.add('hidden');
     parentNote.classList.add('hidden');
+    openCabinetButton.classList.add('hidden');
     adminPanel.classList.remove('hidden');
-
-    document.getElementById('pageTitle').textContent =
-      'Кабинет проверяющего';
-
-    document.getElementById('pageSubtitle').textContent =
-      'Задания, вопросы и ответы детей.';
-
+    document.getElementById('pageTitle').textContent = 'Кабинет проверяющего';
+    document.getElementById('pageSubtitle').textContent = 'Задания, вопросы и оценка понимания.';
     loadSubmissions();
   }
 
+  document.getElementById('goUploadButton').addEventListener('click', () => showParentScreen('upload'));
+  document.getElementById('backFromUpload').addEventListener('click', () => showParentScreen('home'));
+  document.getElementById('backFromCabinet').addEventListener('click', () => showParentScreen('home'));
+  openCabinetButton.addEventListener('click', () => showParentScreen('cabinet'));
+  cabinetTabs.querySelectorAll('button[data-cabinet]').forEach((button) => {
+    button.addEventListener('click', () => showCabinetTab(button.dataset.cabinet));
+  });
+
   switchToParentButton.addEventListener('click', showParentMode);
   backToAdminButton.addEventListener('click', showAdminMode);
-
-  photoInput.addEventListener('change', () => {
+    photoInput.addEventListener('change', () => {
     const file = photoInput.files[0];
-
     selectedPhoto = null;
     preview.style.display = 'none';
-
     if (!file) return;
-
     if (!file.type.startsWith('image/')) {
       showMessage('Выберите файл с фотографией.', 'error');
       photoInput.value = '';
       return;
     }
-
     selectedPhoto = file;
     preview.src = URL.createObjectURL(file);
     preview.style.display = 'block';
-
     message.className = '';
     message.style.display = 'none';
   });
@@ -824,212 +594,128 @@
     return new Promise((resolve, reject) => {
       const image = new Image();
       const objectUrl = URL.createObjectURL(file);
-
       image.onload = () => {
         URL.revokeObjectURL(objectUrl);
-
         const maxSize = 1400;
-        let width = image.width;
-        let height = image.height;
-
+        let width = image.width, height = image.height;
         if (width > maxSize || height > maxSize) {
           const ratio = Math.min(maxSize / width, maxSize / height);
           width = Math.round(width * ratio);
           height = Math.round(height * ratio);
         }
-
         const canvas = document.createElement('canvas');
-        canvas.width = width;
-        canvas.height = height;
-
-        const context = canvas.getContext('2d');
-        context.drawImage(image, 0, 0, width, height);
-
+        canvas.width = width; canvas.height = height;
+        canvas.getContext('2d').drawImage(image, 0, 0, width, height);
         canvas.toBlob((blob) => {
-          if (!blob) {
-            reject(new Error('Не удалось обработать фотографию'));
-            return;
-          }
-
-          if (blob.size > 1500000) {
-            reject(new Error('Фото слишком большое. Попробуйте другое.'));
-            return;
-          }
-
+          if (!blob) return reject(new Error('Не удалось обработать фотографию'));
+          if (blob.size > 1500000) return reject(new Error('Фото слишком большое. Попробуйте другое.'));
           const reader = new FileReader();
-
-          reader.onloadend = () => {
-            resolve(reader.result.split(',')[1]);
-          };
-
-          reader.onerror = () => {
-            reject(new Error('Не удалось прочитать фотографию'));
-          };
-
+          reader.onloadend = () => resolve(reader.result.split(',')[1]);
+          reader.onerror = () => reject(new Error('Не удалось прочитать фотографию'));
           reader.readAsDataURL(blob);
-
         }, 'image/jpeg', 0.8);
       };
-
-      image.onerror = () => {
-        URL.revokeObjectURL(objectUrl);
-        reject(new Error('Не удалось открыть фотографию'));
-      };
-
+      image.onerror = () => { URL.revokeObjectURL(objectUrl); reject(new Error('Не удалось открыть фотографию')); };
       image.src = objectUrl;
     });
   }
 
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
-
     message.className = '';
     message.style.display = 'none';
+    if (!tg || !tg.initData) return showMessage('Откройте приложение через Telegram-бота.', 'error');
+    if (!selectedPhoto) return showMessage('Сначала выберите фотографию задания.', 'error');
 
-    if (!tg || !tg.initData) {
-      showMessage('Откройте приложение через Telegram-бота.', 'error');
-      return;
-    }
-
-    if (!selectedPhoto) {
-      showMessage('Сначала выберите фотографию задания.', 'error');
-      return;
-    }
-
-    button.disabled = true;
-    button.textContent = 'Отправляем...';
-
+    submitButton.disabled = true;
+    submitButton.textContent = 'Отправляем...';
     try {
       const photo = await compressPhoto(selectedPhoto);
-
       const response = await fetch('/api/submit', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           initData: tg.initData,
           nickname: document.getElementById('nickname').value.trim(),
           grade: document.getElementById('grade').value,
-          photo: photo,
+          photo,
           photoType: 'image/jpeg'
         })
       });
-
       const result = await response.json();
-
-      if (!response.ok) {
-        throw new Error(result.error || 'Ошибка отправки');
-      }
-
-      showMessage('Задание успешно отправлено! Спасибо.', 'success');
-
+      if (!response.ok) throw new Error(result.error || 'Ошибка отправки');
+      showMessage('Задание отправлено и ожидает проверки.', 'success');
       form.reset();
       selectedPhoto = null;
       preview.style.display = 'none';
-
-      await loadParentSubmissions();
-
+      showParentScreen('cabinet');
     } catch (error) {
-      showMessage(error.message, 'error');
+      showMessage(error.message || 'Не удалось отправить задание.', 'error');
     }
-
-    button.disabled = false;
-    button.textContent = 'Отправить задание';
+    submitButton.disabled = false;
+    submitButton.innerHTML = 'Отправить на проверку <span aria-hidden="true">→</span>';
   });
 
   async function loadParentSubmissions() {
     if (!tg || !tg.initData) {
-      parentSubmissionsMessage.textContent =
-        'Откройте приложение через Telegram-бота.';
+      parentSubmissionsMessage.textContent = 'Откройте приложение через Telegram-бота.';
       return;
     }
-
     parentSubmissionsMessage.textContent = 'Загружаем задания...';
     parentSubmissionsList.replaceChildren();
-
     try {
       const response = await fetch('/api/parent-submissions', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          initData: tg.initData
-        })
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ initData: tg.initData })
       });
-
-      const rawResponse = await response.text();
+      const raw = await response.text();
       let result;
-
-      try {
-        result = JSON.parse(rawResponse);
-      } catch (parseError) {
-        throw new Error(
-          'Сервер вернул не JSON. HTTP ' +
-          response.status +
-          '. Ответ: ' +
-          rawResponse.slice(0, 1000)
-        );
-      }
-
-      if (!response.ok) {
-        throw new Error(
-          'HTTP ' + response.status + ': ' +
-          (result.error || 'Не удалось загрузить задания') +
-          (result.details ? '. Подробности: ' + result.details : '')
-        );
-      }
-
+      try { result = JSON.parse(raw); }
+      catch { throw new Error('Сервер вернул не JSON. HTTP ' + response.status + '. ' + raw.slice(0, 500)); }
+      if (!response.ok) throw new Error('HTTP ' + response.status + ': ' + (result.error || 'Не удалось загрузить задания'));
       const submissions = result.submissions || [];
-
+      parentSubmissions = submissions;
       if (!submissions.length) {
-        parentSubmissionsMessage.textContent =
-          'Пока нет отправленных заданий.';
+        parentSubmissionsMessage.textContent = 'Пока нет отправленных заданий.';
+        homeTaskCount.textContent = '0';
+        homeResultCount.textContent = '0';
+        renderAnalytics();
+        renderAccount();
         return;
       }
-
-      parentSubmissionsMessage.textContent =
-        'Всего заданий: ' + submissions.length;
+      const completedSubmissions = submissions.filter((item) => item.understanding_result);
+      parentSubmissionsMessage.textContent = 'Всего заданий: ' + submissions.length;
+      homeTaskCount.textContent = String(submissions.length);
+      homeResultCount.textContent = String(completedSubmissions.length);
 
       submissions.forEach((item) => {
         const child = getChild(item);
-
-        const card = document.createElement('div');
+        const card = document.createElement('article');
         card.className = 'submission';
-
         const title = document.createElement('h3');
         title.textContent = child.nickname || 'Ребёнок';
         card.appendChild(title);
 
-        const grade = document.createElement('p');
-        grade.textContent = 'Класс: ' + (child.grade || 'не указан');
-        card.appendChild(grade);
-
-        const subject = document.createElement('p');
-        subject.textContent = 'Предмет: ' + (item.subject || 'не указан');
-        card.appendChild(subject);
+        const details = document.createElement('p');
+        details.textContent = (child.grade || 'Класс не указан') + ' · ' + (item.subject || 'Предмет не указан');
+        card.appendChild(details);
 
         const statusNames = {
-          new: 'Задание отправлено',
-          reviewing: 'Проверяющий работает над заданием',
-          answered: 'Ответы отправлены',
-          completed: 'Проверка завершена'
+          new: 'На рассмотрении',
+          reviewing: 'На рассмотрении',
+          answered: 'На рассмотрении',
+          completed: 'Готово'
         };
-
         const status = document.createElement('p');
-        status.textContent =
-          'Статус: ' +
-          (statusNames[item.status] || item.status || 'не указан');
+        status.innerHTML = '<span class="status-pill"></span>';
+        status.querySelector('.status-pill').textContent = statusNames[item.status] || item.status || 'Статус не указан';
         card.appendChild(status);
 
-        const questionsTitle = document.createElement('p');
-        questionsTitle.style.fontWeight = 'bold';
-        questionsTitle.style.marginTop = '16px';
-        questionsTitle.textContent = 'Вопросы проверяющего:';
-        card.appendChild(questionsTitle);
-
         if (item.guiding_questions) {
+          const qTitle = document.createElement('p');
+          qTitle.style.fontWeight = '800';
+          qTitle.style.marginTop = '16px';
+          qTitle.textContent = 'Наводящие вопросы';
+          card.appendChild(qTitle);
           const questions = document.createElement('div');
           questions.className = 'questions-box';
           questions.textContent = item.guiding_questions;
@@ -1038,287 +724,279 @@
           const answersLabel = document.createElement('label');
           answersLabel.textContent = 'Ответы ребёнка';
           card.appendChild(answersLabel);
-
           const answersInput = document.createElement('textarea');
           answersInput.rows = 5;
-          answersInput.placeholder =
-            'Запишите ответы ребёнка на вопросы проверяющего...';
+          answersInput.placeholder = 'Запишите ответы ребёнка на вопросы проверяющего...';
           answersInput.value = item.parent_answers || '';
           card.appendChild(answersInput);
 
           const saveButton = document.createElement('button');
           saveButton.type = 'button';
-          saveButton.textContent = item.parent_answers
-            ? 'Обновить ответы'
-            : 'Отправить ответы';
+          saveButton.textContent = item.parent_answers ? 'Обновить ответы' : 'Отправить ответы';
           card.appendChild(saveButton);
-
           const answerMessage = document.createElement('p');
           answerMessage.className = 'subtitle';
           card.appendChild(answerMessage);
 
           saveButton.addEventListener('click', async () => {
             const answers = answersInput.value.trim();
-
             if (!answers) {
-              answerMessage.textContent =
-                'Сначала запишите ответы ребёнка.';
+              answerMessage.textContent = 'Сначала запишите ответы ребёнка.';
               answerMessage.style.color = '#a52b2b';
               return;
             }
-
             saveButton.disabled = true;
             saveButton.textContent = 'Отправляем...';
-            answerMessage.textContent = '';
-
             try {
               const saveResponse = await fetch('/api/parent-save-answers', {
-                method: 'POST',
-                headers: {
-                  'Content-Type': 'application/json'
-                },
-                body: JSON.stringify({
-                  initData: tg.initData,
-                  submissionId: item.id,
-                  answers: answers
-                })
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ initData: tg.initData, submissionId: item.id, answers })
               });
-
               const saveResult = await saveResponse.json();
-
-              if (!saveResponse.ok) {
-                throw new Error(
-                  saveResult.error || 'Не удалось сохранить ответы'
-                );
-              }
-
-              answerMessage.textContent = 'Ответы успешно отправлены!';
-              answerMessage.style.color = '#17612b';
+              if (!saveResponse.ok) throw new Error(saveResult.error || 'Не удалось сохранить ответы');
+              answerMessage.textContent = 'Ответы успешно отправлены.';
+              answerMessage.style.color = '#176b35';
               saveButton.textContent = 'Обновить ответы';
-
-              status.textContent = 'Статус: Ответы отправлены';
-
+              status.querySelector('.status-pill').textContent = 'На рассмотрении';
+              await loadParentSubmissions();
             } catch (error) {
               answerMessage.textContent = 'Ошибка: ' + error.message;
               answerMessage.style.color = '#a52b2b';
               saveButton.textContent = 'Отправить ответы';
             }
-
             saveButton.disabled = false;
           });
-
         } else {
           const waiting = document.createElement('p');
           waiting.className = 'subtitle';
-          waiting.textContent =
-            'Проверяющий ещё готовит вопросы. Они появятся здесь.';
+          waiting.textContent = 'Проверяющий ещё готовит вопросы. Они появятся здесь.';
           card.appendChild(waiting);
         }
 
         if (item.understanding_result) {
           const resultBox = document.createElement('div');
           resultBox.className = 'result-box';
-          resultBox.textContent =
-            'Результат проверки: ' +
-            (resultNames[item.understanding_result] ||
-             item.understanding_result);
-
+          resultBox.textContent = 'Результат проверки: ' + (resultNames[item.understanding_result] || item.understanding_result);
           card.appendChild(resultBox);
         }
-
         parentSubmissionsList.appendChild(card);
       });
-
+      renderAnalytics();
+      renderAccount();
     } catch (error) {
       console.error('Ошибка загрузки родительских заданий:', error);
-
-      parentSubmissionsMessage.textContent =
-        'Ошибка загрузки: ' +
-        (error.message || String(error));
+      parentSubmissionsMessage.textContent = 'Ошибка загрузки: ' + error.message;
     }
   }
 
-  async function checkAdmin() {
-    if (!tg || !tg.initData) {
-      parentSubmissionsMessage.textContent =
-        'Откройте приложение через Telegram-бота.';
+  function getUniqueChildren() {
+    const map = new Map();
+    parentSubmissions.forEach((item) => {
+      const child = getChild(item);
+      const key = item.child_id || child.id || ((child.nickname || 'Ребёнок') + '|' + (child.grade || ''));
+      if (!map.has(String(key))) {
+        map.set(String(key), { key: String(key), nickname: child.nickname || 'Ребёнок', grade: child.grade || 'Класс не указан' });
+      }
+    });
+    return Array.from(map.values());
+  }
+
+  function renderAnalytics() {
+    const children = getUniqueChildren();
+    const previousValue = selectedAnalyticsChild;
+    analyticsChildSelect.replaceChildren();
+
+    if (!children.length) {
+      analyticsChildSelect.add(new Option('Пока нет детей', ''));
+      analyticsContent.innerHTML = '<div class="empty-state">Аналитика появится после отправки и проверки первого задания.</div>';
+      selectedAnalyticsChild = '';
       return;
     }
 
+    children.forEach((child) => analyticsChildSelect.add(new Option(child.nickname + ' · ' + child.grade, child.key)));
+    selectedAnalyticsChild = children.some((child) => child.key === previousValue) ? previousValue : children[0].key;
+    analyticsChildSelect.value = selectedAnalyticsChild;
+
+    const child = children.find((item) => item.key === selectedAnalyticsChild);
+    const childSubmissions = parentSubmissions.filter((item) => {
+      const itemChild = getChild(item);
+      const key = String(item.child_id || itemChild.id || ((itemChild.nickname || 'Ребёнок') + '|' + (itemChild.grade || '')));
+      return key === selectedAnalyticsChild;
+    });
+    const checked = childSubmissions.filter((item) => item.understanding_result);
+    if (!checked.length) {
+      analyticsContent.innerHTML = '<div class="empty-state">Для ' + escapeHtml(child.nickname) + ' пока нет завершённых проверок. Проценты появятся после первой оценки проверяющего.</div>';
+      return;
+    }
+
+    const counts = {
+      understood: checked.filter((item) => item.understanding_result === 'understood').length,
+      partial: checked.filter((item) => item.understanding_result === 'partial').length,
+      needs_help: checked.filter((item) => item.understanding_result === 'needs_help').length
+    };
+    const total = checked.length;
+    const percent = (value) => Math.round(value / total * 100);
+    const rows = [
+      ['understood', 'Понял', counts.understood, 'understood'],
+      ['partial', 'Частично понял', counts.partial, 'partial'],
+      ['needs_help', 'Пока не понял', counts.needs_help, 'needs-help']
+    ];
+    analyticsContent.innerHTML =
+      '<div class="analytics-total"><strong>' + total + '</strong><span>Проверенных заданий · ' + escapeHtml(child.nickname) + '</span></div>' +
+      rows.map(([key, label, count, cls]) => {
+        const value = percent(count);
+        return '<div class="analytics-row"><div class="analytics-row-head"><span>' + label + '</span><span>' + value + '% · ' + count + '</span></div><div class="analytics-track"><div class="analytics-fill ' + cls + '" style="width:' + value + '%"></div></div></div>';
+      }).join('');
+  }
+
+  function escapeHtml(value) {
+    return String(value || '').replace(/[&<>"']/g, (char) => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[char]));
+  }
+    function renderAccount() {
+    if (!parentAccountInfo || !childProfilesList) return;
+    const user = tg?.initDataUnsafe?.user || {};
+    const fullName = [user.first_name, user.last_name].filter(Boolean).join(' ') || 'Пользователь Telegram';
+    parentAccountInfo.replaceChildren();
+    const name = document.createElement('strong');
+    name.textContent = fullName;
+    name.style.display = 'block';
+    name.style.fontSize = '17px';
+    parentAccountInfo.appendChild(name);
+    if (user.username) {
+      const username = document.createElement('p');
+      username.className = 'subtitle';
+      username.textContent = '@' + user.username;
+      parentAccountInfo.appendChild(username);
+    }
+    const children = getUniqueChildren();
+    childProfilesList.replaceChildren();
+    if (!children.length) {
+      childProfilesList.innerHTML = '<div class="empty-state">Профили детей появятся здесь после отправки первого домашнего задания.</div>';
+      return;
+    }
+    children.forEach((child) => {
+      const item = document.createElement('div');
+      item.className = 'profile-item';
+      const title = document.createElement('strong');
+      title.textContent = child.nickname;
+      const details = document.createElement('span');
+      details.textContent = child.grade;
+      item.appendChild(title);
+      item.appendChild(details);
+      childProfilesList.appendChild(item);
+    });
+  }
+
+  analyticsChildSelect.addEventListener('change', () => {
+    selectedAnalyticsChild = analyticsChildSelect.value;
+    renderAnalytics();
+  });
+
+  async function checkAdmin() {
+    if (!tg || !tg.initData) {
+      parentSubmissionsMessage.textContent = 'Откройте приложение через Telegram-бота.';
+      return;
+    }
     try {
       const response = await fetch('/api/admin', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          initData: tg.initData
-        })
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ initData: tg.initData })
       });
-
       if (response.ok) {
         const result = await response.json();
-
         if (result.isAdmin === true) {
           isAdmin = true;
           showAdminMode();
           return;
         }
       }
-
     } catch (error) {
       console.error('Ошибка проверки доступа:', error);
     }
-
     isAdmin = false;
     backToAdminButton.classList.add('hidden');
     await loadParentSubmissions();
   }
 
-  async function saveUnderstandingResult(
-    submissionId,
-    result,
-    buttons,
-    resultMessage,
-    statusElement
-  ) {
-    buttons.forEach((button) => {
-      button.disabled = true;
-    });
-
+  async function saveUnderstandingResult(submissionId, result, buttons, resultMessage, statusElement) {
+    buttons.forEach((button) => button.disabled = true);
     resultMessage.textContent = 'Сохраняем результат...';
-    resultMessage.style.color = '#77756e';
-
+    resultMessage.style.color = '#596184';
     try {
       const response = await fetch('/api/admin-save-result', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          initData: tg.initData,
-          submissionId: submissionId,
-          result: result
-        })
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ initData: tg.initData, submissionId, result })
       });
-
-      const rawResponse = await response.text();
+      const raw = await response.text();
       let data;
-
-      try {
-        data = JSON.parse(rawResponse);
-      } catch {
-        throw new Error(
-          'Сервер вернул неожиданный ответ. HTTP ' +
-          response.status
-        );
-      }
-
-      if (!response.ok) {
-        throw new Error(data.error || 'Не удалось сохранить результат');
-      }
-
-      resultMessage.textContent =
-        'Результат сохранён: ' + resultNames[result];
-      resultMessage.style.color = '#17612b';
-
-      statusElement.textContent = 'Статус: Завершено';
-
+      try { data = JSON.parse(raw); }
+      catch { throw new Error('Сервер вернул неожиданный ответ. HTTP ' + response.status); }
+      if (!response.ok) throw new Error(data.error || 'Не удалось сохранить результат');
+      resultMessage.textContent = 'Результат сохранён: ' + resultNames[result];
+      resultMessage.style.color = '#176b35';
+      statusElement.querySelector('.status-pill').textContent = 'Завершено';
     } catch (error) {
       resultMessage.textContent = 'Ошибка: ' + error.message;
       resultMessage.style.color = '#a52b2b';
-
     } finally {
-      buttons.forEach((button) => {
-        button.disabled = false;
-      });
+      buttons.forEach((button) => button.disabled = false);
     }
   }
 
   async function loadSubmissions() {
     adminMessage.textContent = 'Загружаем задания...';
     submissionsList.replaceChildren();
-
     try {
       const response = await fetch('/api/admin-submissions', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          initData: tg.initData
-        })
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ initData: tg.initData })
       });
-
       const result = await response.json();
-
-      if (!response.ok) {
-        throw new Error(result.error || 'Не удалось загрузить задания');
-      }
-
+      if (!response.ok) throw new Error(result.error || 'Не удалось загрузить задания');
       const submissions = result.submissions || [];
-
-      if (submissions.length === 0) {
+      parentSubmissions = submissions;
+      if (!submissions.length) {
         adminMessage.textContent = 'Пока нет поступивших заданий.';
         return;
       }
-
       adminMessage.textContent = 'Всего заданий: ' + submissions.length;
 
       submissions.forEach((item) => {
         const child = getChild(item);
-
-        const card = document.createElement('div');
+        const card = document.createElement('article');
         card.className = 'submission';
-
         const title = document.createElement('h3');
         title.textContent = child.nickname || 'Ребёнок';
         card.appendChild(title);
 
-        const grade = document.createElement('p');
-        grade.textContent = 'Класс: ' + (child.grade || 'не указан');
-        card.appendChild(grade);
+        const info = document.createElement('p');
+        info.textContent = (child.grade || 'Класс не указан') + ' · ' + (item.subject || 'Предмет не указан');
+        card.appendChild(info);
 
-        const subject = document.createElement('p');
-        subject.textContent = 'Предмет: ' + (item.subject || 'не указан');
-        card.appendChild(subject);
-
-        const statusNames = {
-          new: 'Новое',
-          reviewing: 'На проверке',
-          answered: 'Ожидает проверки ответов',
-          completed: 'Завершено'
-        };
-
+        const statusNames = { new: 'Новое', reviewing: 'На проверке', answered: 'Ожидает проверки ответов', completed: 'Завершено' };
         const status = document.createElement('p');
-        status.textContent =
-          'Статус: ' +
-          (statusNames[item.status] || item.status || 'не указан');
+        status.innerHTML = '<span class="status-pill"></span>';
+        status.querySelector('.status-pill').textContent = statusNames[item.status] || item.status || 'Статус не указан';
         card.appendChild(status);
 
         const date = document.createElement('p');
-        date.textContent = item.created_at
-          ? 'Дата: ' + new Date(item.created_at).toLocaleString('ru-RU')
-          : '';
+        date.textContent = item.created_at ? 'Дата: ' + new Date(item.created_at).toLocaleString('ru-RU') : '';
         card.appendChild(date);
 
         const openButton = document.createElement('button');
         openButton.type = 'button';
-        openButton.textContent = 'Открыть задание';
-
-        openButton.addEventListener('click', () => {
-          openPhoto(item.id, openButton);
-        });
-
+        openButton.textContent = 'Открыть фотографию';
+        openButton.addEventListener('click', () => openPhoto(item.id, openButton));
         card.appendChild(openButton);
 
         if (item.parent_answers) {
           const answersTitle = document.createElement('p');
-          answersTitle.style.fontWeight = 'bold';
+          answersTitle.style.fontWeight = '800';
           answersTitle.style.marginTop = '16px';
-          answersTitle.textContent = 'Ответы ребёнка:';
+          answersTitle.textContent = 'Ответы ребёнка';
           card.appendChild(answersTitle);
-
           const answersBox = document.createElement('div');
           answersBox.className = 'questions-box';
           answersBox.textContent = item.parent_answers;
@@ -1326,14 +1004,11 @@
         }
 
         const questionsLabel = document.createElement('label');
-        questionsLabel.textContent =
-          'Наводящие вопросы к этому заданию';
+        questionsLabel.textContent = 'Наводящие вопросы к заданию';
         card.appendChild(questionsLabel);
-
         const questionsInput = document.createElement('textarea');
         questionsInput.value = item.guiding_questions || '';
-        questionsInput.placeholder =
-          'Впиши вопросы именно к этому заданию. Каждый вопрос можно начать с новой строки.';
+        questionsInput.placeholder = 'Впишите вопросы к этому заданию. Каждый вопрос — с новой строки.';
         questionsInput.rows = 5;
         card.appendChild(questionsInput);
 
@@ -1341,53 +1016,32 @@
         saveQuestionsButton.type = 'button';
         saveQuestionsButton.textContent = 'Сохранить вопросы';
         card.appendChild(saveQuestionsButton);
-
         const questionsMessage = document.createElement('p');
         questionsMessage.className = 'subtitle';
         card.appendChild(questionsMessage);
 
         saveQuestionsButton.addEventListener('click', async () => {
           const questions = questionsInput.value.trim();
-
           if (!questions) {
-            questionsMessage.textContent = 'Сначала впиши вопросы.';
+            questionsMessage.textContent = 'Сначала впишите вопросы.';
             questionsMessage.style.color = '#a52b2b';
             return;
           }
-
           saveQuestionsButton.disabled = true;
           saveQuestionsButton.textContent = 'Сохраняем...';
-          questionsMessage.textContent = '';
-
           try {
             const saveResponse = await fetch('/api/admin-save-questions', {
-              method: 'POST',
-              headers: {
-                'Content-Type': 'application/json'
-              },
-              body: JSON.stringify({
-                initData: tg.initData,
-                submissionId: item.id,
-                questions: questions
-              })
+              method: 'POST', headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ initData: tg.initData, submissionId: item.id, questions })
             });
-
             const saveResult = await saveResponse.json();
-
-            if (!saveResponse.ok) {
-              throw new Error(
-                saveResult.error || 'Не удалось сохранить вопросы'
-              );
-            }
-
+            if (!saveResponse.ok) throw new Error(saveResult.error || 'Не удалось сохранить вопросы');
             questionsMessage.textContent = 'Вопросы сохранены.';
-            questionsMessage.style.color = '#17612b';
-
+            questionsMessage.style.color = '#176b35';
           } catch (error) {
             questionsMessage.textContent = 'Ошибка: ' + error.message;
             questionsMessage.style.color = '#a52b2b';
           }
-
           saveQuestionsButton.disabled = false;
           saveQuestionsButton.textContent = 'Сохранить вопросы';
         });
@@ -1395,94 +1049,38 @@
         if (item.parent_answers) {
           const evaluationTitle = document.createElement('p');
           evaluationTitle.className = 'evaluation-title';
-          evaluationTitle.textContent = 'Оценка понимания ребёнка:';
+          evaluationTitle.textContent = 'Оценка понимания ребёнка';
           card.appendChild(evaluationTitle);
-
           const resultMessage = document.createElement('p');
           resultMessage.className = 'subtitle';
           card.appendChild(resultMessage);
-
-          if (item.understanding_result) {
-            resultMessage.textContent =
-              'Текущий результат: ' +
-              resultNames[item.understanding_result];
-            resultMessage.style.color = '#17612b';
-          } else {
-            resultMessage.textContent =
-              'Выбери один из трёх вариантов оценки.';
-          }
+          resultMessage.textContent = item.understanding_result
+            ? 'Текущий результат: ' + resultNames[item.understanding_result]
+            : 'Выберите один вариант оценки.';
 
           const resultButtons = [];
-
-          const understoodButton = document.createElement('button');
-          understoodButton.type = 'button';
-          understoodButton.className =
-            'result-button result-understood';
-          understoodButton.textContent = 'Понял';
-
-          const partialButton = document.createElement('button');
-          partialButton.type = 'button';
-          partialButton.className =
-            'result-button result-partial';
-          partialButton.textContent = 'Частично понял';
-
-          const needsHelpButton = document.createElement('button');
-          needsHelpButton.type = 'button';
-          needsHelpButton.className =
-            'result-button result-needs-help';
-          needsHelpButton.textContent = 'Пока не понял';
-
-          resultButtons.push(
-            understoodButton,
-            partialButton,
-            needsHelpButton
-          );
-
-          card.appendChild(understoodButton);
-          card.appendChild(partialButton);
-          card.appendChild(needsHelpButton);
-
-          understoodButton.addEventListener('click', () => {
-            saveUnderstandingResult(
-              item.id,
-              'understood',
-              resultButtons,
-              resultMessage,
-              status
-            );
+          const choices = [
+            ['Понял', 'understood', 'result-understood'],
+            ['Частично понял', 'partial', 'result-partial'],
+            ['Пока не понял', 'needs_help', 'result-needs-help']
+          ];
+          choices.forEach(([label, value, className]) => {
+            const resultButton = document.createElement('button');
+            resultButton.type = 'button';
+            resultButton.className = 'result-button ' + className;
+            resultButton.textContent = label;
+            resultButton.addEventListener('click', () => saveUnderstandingResult(item.id, value, resultButtons, resultMessage, status));
+            resultButtons.push(resultButton);
+            card.appendChild(resultButton);
           });
-
-          partialButton.addEventListener('click', () => {
-            saveUnderstandingResult(
-              item.id,
-              'partial',
-              resultButtons,
-              resultMessage,
-              status
-            );
-          });
-
-          needsHelpButton.addEventListener('click', () => {
-            saveUnderstandingResult(
-              item.id,
-              'needs_help',
-              resultButtons,
-              resultMessage,
-              status
-            );
-          });
-
         } else {
           const waiting = document.createElement('p');
           waiting.className = 'subtitle';
-          waiting.textContent =
-            'Кнопки оценки появятся после того, как родитель отправит ответы ребёнка.';
+          waiting.textContent = 'Оценка появится после того, как родитель отправит ответы ребёнка.';
           card.appendChild(waiting);
         }
-
         submissionsList.appendChild(card);
       });
-
     } catch (error) {
       adminMessage.textContent = 'Ошибка: ' + error.message;
     }
@@ -1491,74 +1089,36 @@
   async function openPhoto(submissionId, openButton) {
     openButton.disabled = true;
     openButton.textContent = 'Загружаем...';
-
     photoModal.classList.remove('hidden');
     photoStatus.textContent = 'Загружаем фотографию...';
     fullPhoto.classList.add('hidden');
     fullPhoto.removeAttribute('src');
-
     try {
       const response = await fetch('/api/admin-photo', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          initData: tg.initData,
-          submissionId: submissionId
-        })
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ initData: tg.initData, submissionId })
       });
-
       const result = await response.json();
-
-      if (!response.ok) {
-        throw new Error(
-          result.error || 'Не удалось открыть фотографию'
-        );
-      }
-
-      if (!result.photoUrl) {
-        throw new Error('Ссылка на фотографию не получена');
-      }
-
-      fullPhoto.onload = () => {
-        photoStatus.textContent = '';
-        fullPhoto.classList.remove('hidden');
-      };
-
-      fullPhoto.onerror = () => {
-        photoStatus.textContent =
-          'Не удалось загрузить фотографию.';
-      };
-
+      if (!response.ok) throw new Error(result.error || 'Не удалось открыть фотографию');
+      if (!result.photoUrl) throw new Error('Ссылка на фотографию не получена');
+      fullPhoto.onload = () => { photoStatus.textContent = ''; fullPhoto.classList.remove('hidden'); };
+      fullPhoto.onerror = () => { photoStatus.textContent = 'Не удалось загрузить фотографию.'; };
       fullPhoto.src = result.photoUrl;
-
     } catch (error) {
       photoStatus.textContent = 'Ошибка: ' + error.message;
     }
-
     openButton.disabled = false;
-    openButton.textContent = 'Открыть задание';
+    openButton.textContent = 'Открыть фотографию';
   }
 
   document.getElementById('closePhoto').addEventListener('click', () => {
     photoModal.classList.add('hidden');
     fullPhoto.removeAttribute('src');
   });
-
-  document.getElementById('refreshButton').addEventListener(
-    'click',
-    loadSubmissions
-  );
-
-  document.getElementById('parentRefreshButton').addEventListener(
-    'click',
-    loadParentSubmissions
-  );
+  document.getElementById('refreshButton').addEventListener('click', loadSubmissions);
+  document.getElementById('parentRefreshButton').addEventListener('click', loadParentSubmissions);
 
   checkAdmin();
 </script>
-
 </body>
 </html>
-
