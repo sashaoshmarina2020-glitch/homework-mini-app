@@ -203,6 +203,28 @@
       font-size: 14px;
     }
 
+    .evaluation-title {
+      margin-top: 18px;
+      font-weight: bold;
+      font-size: 14px;
+    }
+
+    .result-button {
+      margin-top: 9px;
+    }
+
+    .result-understood {
+      background: #258747;
+    }
+
+    .result-partial {
+      background: #d99a22;
+    }
+
+    .result-needs-help {
+      background: #c94b4b;
+    }
+
     .hidden { display: none !important; }
 
     #photoModal {
@@ -407,6 +429,12 @@
     if (Array.isArray(item.children)) return item.children[0];
     return item.children || {};
   }
+
+  const resultNames = {
+    understood: '🟢 Понял',
+    partial: '🟡 Частично понял',
+    needs_help: '🔴 Пока не понял'
+  };
 
   function showParentMode() {
     adminPanel.classList.add('hidden');
@@ -759,12 +787,6 @@
         }
 
         if (item.understanding_result) {
-          const resultNames = {
-            understood: '🟢 Понял',
-            partial: '🟡 Частично понял',
-            needs_help: '🔴 Пока не понял'
-          };
-
           const resultBox = document.createElement('div');
           resultBox.className = 'result-box';
           resultBox.textContent =
@@ -822,6 +844,60 @@
     isAdmin = false;
     backToAdminButton.classList.add('hidden');
     await loadParentSubmissions();
+  }
+
+  async function saveUnderstandingResult(submissionId, result, buttons, resultMessage, statusElement) {
+    buttons.forEach((button) => {
+      button.disabled = true;
+    });
+
+    resultMessage.textContent = 'Сохраняем результат...';
+    resultMessage.style.color = '#77778d';
+
+    try {
+      const response = await fetch('/api/admin-save-result', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          initData: tg.initData,
+          submissionId: submissionId,
+          result: result
+        })
+      });
+
+      const rawResponse = await response.text();
+      let data;
+
+      try {
+        data = JSON.parse(rawResponse);
+      } catch {
+        throw new Error(
+          'Сервер вернул неожиданный ответ. HTTP ' +
+          response.status
+        );
+      }
+
+      if (!response.ok) {
+        throw new Error(data.error || 'Не удалось сохранить результат');
+      }
+
+      resultMessage.textContent =
+        'Результат сохранён: ' + resultNames[result];
+      resultMessage.style.color = '#20743a';
+
+      statusElement.textContent = 'Статус: Завершено';
+
+    } catch (error) {
+      resultMessage.textContent = 'Ошибка: ' + error.message;
+      resultMessage.style.color = '#a52b2b';
+
+    } finally {
+      buttons.forEach((button) => {
+        button.disabled = false;
+      });
+    }
   }
 
   async function loadSubmissions() {
@@ -980,6 +1056,95 @@
           saveQuestionsButton.disabled = false;
           saveQuestionsButton.textContent = 'Сохранить вопросы';
         });
+
+        // Оценка понимания появляется только после отправки ответов родителем.
+        if (item.parent_answers) {
+          const evaluationTitle = document.createElement('p');
+          evaluationTitle.className = 'evaluation-title';
+          evaluationTitle.textContent = 'Оценка понимания ребёнка:';
+          card.appendChild(evaluationTitle);
+
+          const resultMessage = document.createElement('p');
+          resultMessage.className = 'subtitle';
+          card.appendChild(resultMessage);
+
+          if (item.understanding_result) {
+            resultMessage.textContent =
+              'Текущий результат: ' +
+              resultNames[item.understanding_result];
+            resultMessage.style.color = '#20743a';
+          } else {
+            resultMessage.textContent =
+              'Выбери один из трёх вариантов оценки.';
+          }
+
+          const resultButtons = [];
+
+          const understoodButton = document.createElement('button');
+          understoodButton.type = 'button';
+          understoodButton.className =
+            'result-button result-understood';
+          understoodButton.textContent = '🟢 Понял';
+
+          const partialButton = document.createElement('button');
+          partialButton.type = 'button';
+          partialButton.className =
+            'result-button result-partial';
+          partialButton.textContent = '🟡 Частично понял';
+
+          const needsHelpButton = document.createElement('button');
+          needsHelpButton.type = 'button';
+          needsHelpButton.className =
+            'result-button result-needs-help';
+          needsHelpButton.textContent = '🔴 Пока не понял';
+
+          resultButtons.push(
+            understoodButton,
+            partialButton,
+            needsHelpButton
+          );
+
+          card.appendChild(understoodButton);
+          card.appendChild(partialButton);
+          card.appendChild(needsHelpButton);
+
+          understoodButton.addEventListener('click', () => {
+            saveUnderstandingResult(
+              item.id,
+              'understood',
+              resultButtons,
+              resultMessage,
+              status
+            );
+          });
+
+          partialButton.addEventListener('click', () => {
+            saveUnderstandingResult(
+              item.id,
+              'partial',
+              resultButtons,
+              resultMessage,
+              status
+            );
+          });
+
+          needsHelpButton.addEventListener('click', () => {
+            saveUnderstandingResult(
+              item.id,
+              'needs_help',
+              resultButtons,
+              resultMessage,
+              status
+            );
+          });
+
+        } else {
+          const waiting = document.createElement('p');
+          waiting.className = 'subtitle';
+          waiting.textContent =
+            'Кнопки оценки появятся после того, как родитель отправит ответы ребёнка.';
+          card.appendChild(waiting);
+        }
 
         submissionsList.appendChild(card);
       });
