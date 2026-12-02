@@ -1,10 +1,10 @@
-
+```html
 <!DOCTYPE html>
 <html lang="ru">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#f7f5ef">
+  <meta name="theme-color" content="#fff8ed">
   <title>Проверка домашних заданий</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
 
@@ -13,109 +13,257 @@
       box-sizing: border-box;
     }
 
+    :root {
+      --cream: #fff8ed;
+      --ink: #20202b;
+      --blue: #3655ed;
+      --red: #f04e40;
+      --yellow: #f8d83e;
+      --purple: #a68af4;
+      --green: #b7dca9;
+    }
+
     body {
       margin: 0;
-      padding: 20px;
-      background: #f7f5ef;
-      color: #171717;
+      padding: 18px;
+      min-height: 100vh;
+      overflow-x: hidden;
+      background: var(--cream);
+      color: var(--ink);
       font-family: Arial, sans-serif;
     }
 
+    /* Декоративные фигуры на фоне */
+
+    .background-art {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    .shape {
+      position: absolute;
+      opacity: .9;
+      animation: float 12s ease-in-out infinite alternate;
+    }
+
+    .shape-one {
+      width: 250px;
+      height: 250px;
+      top: -90px;
+      right: -85px;
+      background: var(--yellow);
+      border-radius: 42% 58% 63% 37% / 43% 42% 58% 57%;
+      transform: rotate(25deg);
+    }
+
+    .shape-two {
+      width: 190px;
+      height: 240px;
+      top: 38%;
+      left: -125px;
+      background: var(--purple);
+      border-radius: 58% 42% 35% 65% / 48% 55% 45% 52%;
+      transform: rotate(-35deg);
+      animation-delay: -3s;
+    }
+
+    .shape-three {
+      width: 160px;
+      height: 160px;
+      bottom: 8%;
+      right: -75px;
+      background: var(--red);
+      border-radius: 38% 62% 55% 45% / 55% 35% 65% 45%;
+      transform: rotate(20deg);
+      animation-delay: -5s;
+    }
+
+    .shape-four {
+      width: 90px;
+      height: 90px;
+      top: 48%;
+      right: 7%;
+      background: var(--blue);
+      border-radius: 50% 50% 35% 65%;
+      transform: rotate(25deg);
+      animation-delay: -7s;
+    }
+
+    .shape-five {
+      width: 105px;
+      height: 105px;
+      bottom: -45px;
+      left: 18%;
+      background: var(--yellow);
+      border-radius: 43% 57% 62% 38%;
+      animation-delay: -2s;
+    }
+
+    @keyframes float {
+      from {
+        translate: 0 0;
+        rotate: -5deg;
+      }
+      to {
+        translate: 12px 20px;
+        rotate: 7deg;
+      }
+    }
+
     .container {
+      position: relative;
       max-width: 480px;
       margin: 0 auto;
     }
 
     .header {
-      padding: 22px 4px 25px;
+      position: relative;
+      padding: 25px 8px 27px;
     }
 
     .header-label {
       display: inline-block;
-      padding: 7px 10px;
-      background: #f5dc35;
-      color: #171717;
-      font-size: 11px;
+      padding: 9px 15px;
+      background: var(--blue);
+      color: white;
+      border-radius: 30px 30px 30px 5px;
+      font-size: 10px;
       font-weight: 800;
-      letter-spacing: 1px;
+      letter-spacing: 1.2px;
       text-transform: uppercase;
+      transform: rotate(-2deg);
     }
 
     h1 {
-      font-size: 32px;
-      line-height: 1.08;
-      letter-spacing: -1.2px;
-      margin: 17px 0 10px;
+      max-width: 360px;
+      font-size: clamp(36px, 10vw, 48px);
+      line-height: .98;
+      letter-spacing: -2px;
+      margin: 22px 0 12px;
+      font-weight: 900;
     }
 
     h2 {
-      font-size: 22px;
-      letter-spacing: -0.5px;
+      font-size: 24px;
+      line-height: 1.1;
+      letter-spacing: -1px;
+      margin: 0 0 12px;
+    }
+
+    h3 {
+      letter-spacing: -.5px;
     }
 
     .subtitle {
-      color: #77756e;
+      color: #77727a;
       font-size: 14px;
-      line-height: 1.5;
+      line-height: 1.55;
+    }
+
+    .header-decoration {
+      position: absolute;
+      right: 10px;
+      top: 90px;
+      width: 62px;
+      height: 62px;
+      background: var(--red);
+      border-radius: 50% 50% 10% 50%;
+      transform: rotate(25deg);
+    }
+
+    .header-decoration::after {
+      content: "";
+      position: absolute;
+      width: 24px;
+      height: 24px;
+      background: var(--yellow);
+      border-radius: 50%;
+      right: -12px;
+      top: -9px;
     }
 
     .card {
-      background: #fff;
-      border: 1px solid #e8e5dc;
-      border-radius: 5px;
-      padding: 22px;
-      margin-bottom: 16px;
-      box-shadow: 4px 4px 0 #e8e5dc;
+      position: relative;
+      background: rgba(255,255,255,.94);
+      border: 1px solid rgba(32,32,43,.08);
+      border-radius: 30px 30px 30px 8px;
+      padding: 24px;
+      margin-bottom: 18px;
+      box-shadow: 0 12px 35px rgba(48,42,70,.07);
+      overflow: hidden;
+    }
+
+    .card::before {
+      content: "";
+      position: absolute;
+      width: 75px;
+      height: 75px;
+      border-radius: 50%;
+      background: var(--yellow);
+      opacity: .23;
+      right: -30px;
+      top: -35px;
+      pointer-events: none;
     }
 
     label {
       display: block;
       font-size: 14px;
-      font-weight: 700;
-      margin: 18px 0 8px;
+      font-weight: 800;
+      margin: 20px 0 9px;
     }
 
     input, select, textarea {
       width: 100%;
-      padding: 14px;
-      border: 1px solid #d8d5cb;
-      border-radius: 4px;
-      background: #fff;
-      color: #171717;
+      padding: 15px;
+      border: 1.5px solid #e8e4df;
+      border-radius: 16px;
+      background: #fffdfa;
+      color: var(--ink);
       font-size: 16px;
       outline: none;
       font-family: Arial, sans-serif;
+      transition: border-color .2s, box-shadow .2s;
     }
 
     input:focus, select:focus, textarea:focus {
-      border-color: #244be8;
-      box-shadow: 0 0 0 2px rgba(36, 75, 232, 0.12);
+      border-color: var(--blue);
+      box-shadow: 0 0 0 4px rgba(54,85,237,.1);
     }
 
     textarea {
-      line-height: 1.5;
+      line-height: 1.55;
       resize: vertical;
     }
 
     .upload {
       display: block;
-      padding: 25px 15px;
-      border: 2px dashed #244be8;
-      border-radius: 4px;
+      padding: 28px 17px;
+      border: 2px dashed var(--blue);
+      border-radius: 25px 25px 25px 7px;
       text-align: center;
-      background: #f4f6ff;
+      background: #f1f2ff;
       cursor: pointer;
       margin-top: 8px;
       line-height: 1.5;
-      font-weight: 700;
+      font-weight: 800;
+      transition: transform .2s, background .2s;
+    }
+
+    .upload:active {
+      transform: scale(.98);
+      background: #e8eaff;
     }
 
     .upload small {
       display: block;
-      color: #77756e;
+      color: #77727a;
       font-size: 12px;
       font-weight: 400;
-      margin-top: 6px;
+      margin-top: 7px;
     }
 
     #photo {
@@ -128,47 +276,47 @@
       max-height: 260px;
       object-fit: contain;
       margin-top: 15px;
-      border-radius: 4px;
+      border-radius: 18px;
     }
 
     button {
       width: 100%;
       border: none;
-      border-radius: 4px;
-      padding: 16px;
+      border-radius: 18px 18px 18px 5px;
+      padding: 17px;
       margin-top: 14px;
-      background: #244be8;
+      background: var(--blue);
       color: white;
       font-size: 15px;
       font-weight: 800;
       cursor: pointer;
-      transition: transform 0.15s, opacity 0.15s;
+      transition: transform .18s, filter .18s, opacity .18s;
     }
 
     button:active {
-      transform: scale(0.98);
+      transform: scale(.97);
     }
 
     button:disabled {
-      opacity: 0.55;
+      opacity: .55;
       cursor: not-allowed;
     }
 
     .secondary {
-      background: #171717;
+      background: var(--ink);
       color: white;
     }
 
     .mode-switch {
-      background: #f5dc35;
-      color: #171717;
+      background: var(--yellow);
+      color: var(--ink);
     }
 
     #message {
       display: none;
       margin-top: 18px;
       padding: 14px;
-      border-radius: 4px;
+      border-radius: 16px;
       font-size: 14px;
       line-height: 1.5;
       overflow-wrap: anywhere;
@@ -177,35 +325,37 @@
 
     .success {
       display: block !important;
-      background: #e6f4e9;
-      color: #17612b;
+      background: #e8f5e3;
+      color: #28613a;
     }
 
     .error {
       display: block !important;
-      background: #ffeded;
+      background: #ffe9e6;
       color: #a52b2b;
     }
 
     .note {
-      margin-top: 22px;
+      margin: 25px 10px 15px;
       text-align: center;
-      color: #77756e;
+      color: #77727a;
       font-size: 12px;
-      line-height: 1.5;
+      line-height: 1.6;
     }
 
     .submission {
-      border: 1px solid #e8e5dc;
-      border-radius: 4px;
-      padding: 16px;
-      margin-top: 14px;
-      background: #fff;
+      border: 1px solid #eee9e4;
+      border-radius: 23px 23px 23px 7px;
+      padding: 18px;
+      margin-top: 15px;
+      background: #fffdfa;
+      box-shadow: 0 7px 20px rgba(48,42,70,.04);
+      overflow-wrap: anywhere;
     }
 
     .submission h3 {
       margin: 0 0 10px;
-      font-size: 18px;
+      font-size: 19px;
     }
 
     .submission p {
@@ -217,11 +367,11 @@
 
     .questions-box {
       margin-top: 12px;
-      padding: 14px;
-      border-radius: 4px;
-      background: #f1f3ff;
-      border-left: 3px solid #244be8;
-      line-height: 1.6;
+      padding: 16px;
+      border-radius: 18px 18px 18px 5px;
+      background: #f0efff;
+      border-left: 4px solid var(--blue);
+      line-height: 1.65;
       font-size: 14px;
       white-space: pre-wrap;
       overflow-wrap: anywhere;
@@ -229,10 +379,10 @@
 
     .result-box {
       margin-top: 12px;
-      padding: 14px;
-      border-radius: 4px;
-      background: #f5dc35;
-      color: #171717;
+      padding: 16px;
+      border-radius: 18px 18px 18px 5px;
+      background: var(--yellow);
+      color: var(--ink);
       font-weight: 800;
       font-size: 14px;
     }
@@ -248,27 +398,69 @@
     }
 
     .result-understood {
-      background: #176b3a;
+      background: #37834f;
     }
 
     .result-partial {
-      background: #e2b51c;
-      color: #171717;
+      background: var(--yellow);
+      color: var(--ink);
     }
 
     .result-needs-help {
-      background: #c83b35;
+      background: var(--red);
     }
 
     .hidden {
       display: none !important;
     }
 
+    /* Навигация между экранами */
+
+    .screen-nav {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 9px;
+      padding: 7px;
+      margin: 0 0 17px;
+      background: rgba(255,255,255,.78);
+      border: 1px solid rgba(32,32,43,.07);
+      border-radius: 22px;
+    }
+
+    .screen-nav button {
+      margin: 0;
+      padding: 13px 8px;
+      border-radius: 16px;
+      background: transparent;
+      color: #77727a;
+      font-size: 13px;
+    }
+
+    .screen-nav button.active {
+      background: var(--blue);
+      color: white;
+      box-shadow: 0 5px 13px rgba(54,85,237,.2);
+    }
+
+    .screen-heading {
+      margin-bottom: 20px;
+    }
+
+    .screen-kicker {
+      display: inline-block;
+      margin-bottom: 12px;
+      color: var(--red);
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: 1.4px;
+      text-transform: uppercase;
+    }
+
     #photoModal {
       position: fixed;
       inset: 0;
       z-index: 1000;
-      background: rgba(0, 0, 0, 0.92);
+      background: rgba(25,24,34,.95);
       padding: 20px;
       display: flex;
       flex-direction: column;
@@ -280,14 +472,14 @@
       max-width: 100%;
       max-height: 75vh;
       object-fit: contain;
-      border-radius: 4px;
+      border-radius: 18px;
       background: white;
     }
 
     #closePhoto {
       max-width: 200px;
       background: white;
-      color: #171717;
+      color: var(--ink);
     }
 
     #photoStatus {
@@ -295,19 +487,55 @@
       margin-bottom: 15px;
       text-align: center;
     }
+
+    @media (max-width: 360px) {
+      body {
+        padding: 12px;
+      }
+
+      .card {
+        padding: 19px;
+      }
+
+      .header-decoration {
+        width: 45px;
+        height: 45px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: .01ms !important;
+        transition-duration: .01ms !important;
+      }
+    }
   </style>
 </head>
 
 <body>
+
+<div class="background-art" aria-hidden="true">
+  <div class="shape shape-one"></div>
+  <div class="shape shape-two"></div>
+  <div class="shape shape-three"></div>
+  <div class="shape shape-four"></div>
+  <div class="shape shape-five"></div>
+</div>
+
 <div class="container">
 
   <div class="header">
     <div class="header-label">Понимание важнее ответа</div>
+    <div class="header-decoration"></div>
+
     <h1 id="pageTitle">Домашние задания</h1>
+
     <div class="subtitle" id="pageSubtitle">
-      Отправьте фотографию задания, чтобы проверить понимание ребёнка.
+      Помогаем увидеть, как ребёнок думает и рассуждает.
     </div>
   </div>
+
+  <!-- Родительский экран -->
 
   <div class="card" id="parentPanel">
 
@@ -319,71 +547,110 @@
       Вернуться в кабинет проверяющего
     </button>
 
-    <form id="homeworkForm">
-
-      <label for="nickname">Имя ребёнка</label>
-      <input
-        type="text"
-        id="nickname"
-        placeholder="Например, Маша"
-        maxlength="50"
-        required
-      >
-
-      <label for="grade">Класс</label>
-      <select id="grade" required>
-        <option value="">Выберите класс</option>
-        <option>1 класс</option>
-        <option>2 класс</option>
-        <option>3 класс</option>
-        <option>4 класс</option>
-        <option>5 класс</option>
-        <option>6 класс</option>
-        <option>7 класс</option>
-        <option>8 класс</option>
-        <option>9 класс</option>
-        <option>10 класс</option>
-        <option>11 класс</option>
-      </select>
-
-      <label>Фотография задания</label>
-
-      <label class="upload" for="photo">
-        Нажмите, чтобы выбрать фотографию
-        <small>
-          Можно сфотографировать задание или выбрать снимок из галереи
-        </small>
-      </label>
-
-      <input type="file" id="photo" accept="image/*" required>
-
-      <img id="preview" alt="Предпросмотр фотографии">
-
-      <button type="submit" id="submitButton">
-        Отправить задание
+    <div class="screen-nav" id="parentNavigation">
+      <button type="button" class="active" id="newTaskTab">
+        Новое задание
       </button>
+      <button type="button" id="myTasksTab">
+        Мои задания
+      </button>
+    </div>
 
-      <div id="message"></div>
-    </form>
+    <!-- Экран отправки задания -->
 
-    <div id="parentSubmissionsSection">
-      <h2>Мои задания</h2>
-      <p class="subtitle">
-        Здесь появятся вопросы проверяющего и место для ответов ребёнка.
-      </p>
+    <div id="newTaskScreen" class="parent-screen">
+
+      <div class="screen-heading">
+        <div class="screen-kicker">Шаг 01 / Отправка</div>
+        <h2>Добавить задание</h2>
+        <p class="subtitle">
+          Загрузите фотографию задания. Проверяющий подготовит вопросы,
+          которые помогут понять ход мыслей ребёнка.
+        </p>
+      </div>
+
+      <form id="homeworkForm">
+
+        <label for="nickname">Имя ребёнка</label>
+        <input
+          type="text"
+          id="nickname"
+          placeholder="Например, Маша"
+          maxlength="50"
+          required
+        >
+
+        <label for="grade">Класс</label>
+        <select id="grade" required>
+          <option value="">Выберите класс</option>
+          <option>1 класс</option>
+          <option>2 класс</option>
+          <option>3 класс</option>
+          <option>4 класс</option>
+          <option>5 класс</option>
+          <option>6 класс</option>
+          <option>7 класс</option>
+          <option>8 класс</option>
+          <option>9 класс</option>
+          <option>10 класс</option>
+          <option>11 класс</option>
+        </select>
+
+        <label>Фотография задания</label>
+
+        <label class="upload" for="photo">
+          Выбрать фотографию
+          <small>
+            Можно сделать снимок или выбрать его из галереи
+          </small>
+        </label>
+
+        <input type="file" id="photo" accept="image/*" required>
+
+        <img id="preview" alt="Предпросмотр фотографии">
+
+        <button type="submit" id="submitButton">
+          Отправить задание
+        </button>
+
+        <div id="message"></div>
+      </form>
+    </div>
+
+    <!-- Экран списка заданий -->
+
+    <div id="myTasksScreen" class="parent-screen hidden">
+
+      <div class="screen-heading">
+        <div class="screen-kicker">Шаг 02 / Результат</div>
+        <h2>Мои задания</h2>
+        <p class="subtitle">
+          Здесь появятся вопросы проверяющего. После беседы с ребёнком
+          внесите его ответы.
+        </p>
+      </div>
 
       <button type="button" class="secondary" id="parentRefreshButton">
-        Обновить мои задания
+        Обновить задания
       </button>
 
       <div id="parentSubmissionsMessage" class="subtitle"></div>
       <div id="parentSubmissionsList"></div>
     </div>
+
   </div>
 
+  <!-- Кабинет проверяющего -->
+
   <div class="card hidden" id="adminPanel">
-    <h2>Кабинет проверяющего</h2>
-    <p class="subtitle">Поступившие задания</p>
+
+    <div class="screen-heading">
+      <div class="screen-kicker">Рабочее пространство</div>
+      <h2>Кабинет проверяющего</h2>
+      <p class="subtitle">
+        Здесь находятся задания, вопросы и ответы детей.
+      </p>
+    </div>
 
     <button
       type="button"
@@ -408,8 +675,8 @@
   </div>
 
   <div class="note" id="parentNote">
-    Цель проверки — понять, как ребёнок рассуждает
-    и самостоятельно решает задачи.
+    Здесь важен не только правильный ответ,
+    но и то, как ребёнок самостоятельно рассуждает.
   </div>
 
 </div>
@@ -451,8 +718,35 @@
   const backToAdminButton =
     document.getElementById('backToAdminButton');
 
+  const newTaskTab = document.getElementById('newTaskTab');
+  const myTasksTab = document.getElementById('myTasksTab');
+  const newTaskScreen = document.getElementById('newTaskScreen');
+  const myTasksScreen = document.getElementById('myTasksScreen');
+
   let selectedPhoto = null;
   let isAdmin = false;
+
+  function showParentScreen(screen) {
+    const showNewTask = screen === 'new';
+
+    newTaskScreen.classList.toggle('hidden', !showNewTask);
+    myTasksScreen.classList.toggle('hidden', showNewTask);
+
+    newTaskTab.classList.toggle('active', showNewTask);
+    myTasksTab.classList.toggle('active', !showNewTask);
+
+    if (!showNewTask) {
+      loadParentSubmissions();
+    }
+  }
+
+  newTaskTab.addEventListener('click', () => {
+    showParentScreen('new');
+  });
+
+  myTasksTab.addEventListener('click', () => {
+    showParentScreen('tasks');
+  });
 
   function showMessage(text, type) {
     message.textContent = text;
@@ -482,9 +776,9 @@
       'Домашние задания';
 
     document.getElementById('pageSubtitle').textContent =
-      'Отправьте фотографию задания, чтобы проверить понимание ребёнка.';
+      'Помогаем увидеть, как ребёнок думает и рассуждает.';
 
-    loadParentSubmissions();
+    showParentScreen('new');
   }
 
   function showAdminMode() {
@@ -496,7 +790,7 @@
       'Кабинет проверяющего';
 
     document.getElementById('pageSubtitle').textContent =
-      'Здесь собраны задания родителей.';
+      'Задания, вопросы и ответы детей.';
 
     loadSubmissions();
   }
@@ -1267,3 +1561,4 @@
 
 </body>
 </html>
+```
