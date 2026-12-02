@@ -1,20 +1,23 @@
+
 <!DOCTYPE html>
 <html lang="ru">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#f5f6ff">
+  <meta name="theme-color" content="#f7f5ef">
   <title>Проверка домашних заданий</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
 
   <style>
-    * { box-sizing: border-box; }
+    * {
+      box-sizing: border-box;
+    }
 
     body {
       margin: 0;
       padding: 20px;
-      background: #f5f6ff;
-      color: #24243a;
+      background: #f7f5ef;
+      color: #171717;
       font-family: Arial, sans-serif;
     }
 
@@ -24,44 +27,69 @@
     }
 
     .header {
-      text-align: center;
-      padding: 20px 10px;
+      padding: 22px 4px 25px;
     }
 
-    .header .icon { font-size: 48px; }
-    h1 { font-size: 25px; margin: 12px 0 8px; }
-    h2 { font-size: 21px; }
+    .header-label {
+      display: inline-block;
+      padding: 7px 10px;
+      background: #f5dc35;
+      color: #171717;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      font-size: 32px;
+      line-height: 1.08;
+      letter-spacing: -1.2px;
+      margin: 17px 0 10px;
+    }
+
+    h2 {
+      font-size: 22px;
+      letter-spacing: -0.5px;
+    }
 
     .subtitle {
-      color: #77778d;
+      color: #77756e;
       font-size: 14px;
       line-height: 1.5;
     }
 
     .card {
-      background: white;
-      border-radius: 20px;
+      background: #fff;
+      border: 1px solid #e8e5dc;
+      border-radius: 5px;
       padding: 22px;
-      box-shadow: 0 5px 25px rgba(40, 40, 90, 0.06);
       margin-bottom: 16px;
+      box-shadow: 4px 4px 0 #e8e5dc;
     }
 
     label {
       display: block;
       font-size: 14px;
-      font-weight: bold;
+      font-weight: 700;
       margin: 18px 0 8px;
     }
 
     input, select, textarea {
       width: 100%;
       padding: 14px;
-      border: 1px solid #dedeee;
-      border-radius: 12px;
-      background: white;
+      border: 1px solid #d8d5cb;
+      border-radius: 4px;
+      background: #fff;
+      color: #171717;
       font-size: 16px;
       outline: none;
       font-family: Arial, sans-serif;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      border-color: #244be8;
+      box-shadow: 0 0 0 2px rgba(36, 75, 232, 0.12);
     }
 
     textarea {
@@ -69,29 +97,30 @@
       resize: vertical;
     }
 
-    textarea:focus, input:focus, select:focus {
-      border-color: #716de5;
-    }
-
     .upload {
       display: block;
-      padding: 22px;
-      border: 2px dashed #b9b7ec;
-      border-radius: 14px;
+      padding: 25px 15px;
+      border: 2px dashed #244be8;
+      border-radius: 4px;
       text-align: center;
-      background: #fafaff;
+      background: #f4f6ff;
       cursor: pointer;
       margin-top: 8px;
+      line-height: 1.5;
+      font-weight: 700;
     }
 
-    .upload span {
+    .upload small {
       display: block;
-      font-size: 35px;
-      margin-bottom: 8px;
+      color: #77756e;
+      font-size: 12px;
+      font-weight: 400;
+      margin-top: 6px;
     }
 
-    .upload small { color: #77778d; }
-    #photo { display: none; }
+    #photo {
+      display: none;
+    }
 
     #preview {
       display: none;
@@ -99,20 +128,25 @@
       max-height: 260px;
       object-fit: contain;
       margin-top: 15px;
-      border-radius: 12px;
+      border-radius: 4px;
     }
 
     button {
       width: 100%;
       border: none;
-      border-radius: 13px;
-      padding: 15px;
+      border-radius: 4px;
+      padding: 16px;
       margin-top: 14px;
-      background: #716de5;
+      background: #244be8;
       color: white;
       font-size: 15px;
-      font-weight: bold;
+      font-weight: 800;
       cursor: pointer;
+      transition: transform 0.15s, opacity 0.15s;
+    }
+
+    button:active {
+      transform: scale(0.98);
     }
 
     button:disabled {
@@ -121,21 +155,20 @@
     }
 
     .secondary {
-      background: #eeedff;
-      color: #514dbb;
+      background: #171717;
+      color: white;
     }
 
     .mode-switch {
-      background: #e8f8ed;
-      color: #20743a;
-      margin-bottom: 8px;
+      background: #f5dc35;
+      color: #171717;
     }
 
     #message {
       display: none;
       margin-top: 18px;
       padding: 14px;
-      border-radius: 12px;
+      border-radius: 4px;
       font-size: 14px;
       line-height: 1.5;
       overflow-wrap: anywhere;
@@ -144,35 +177,35 @@
 
     .success {
       display: block !important;
-      background: #e8f8ed;
-      color: #20743a;
+      background: #e6f4e9;
+      color: #17612b;
     }
 
     .error {
       display: block !important;
-      background: #fff0f0;
+      background: #ffeded;
       color: #a52b2b;
     }
 
     .note {
-      margin-top: 20px;
+      margin-top: 22px;
       text-align: center;
-      color: #88889a;
+      color: #77756e;
       font-size: 12px;
       line-height: 1.5;
     }
 
     .submission {
-      border: 1px solid #e6e5f3;
-      border-radius: 14px;
+      border: 1px solid #e8e5dc;
+      border-radius: 4px;
       padding: 16px;
       margin-top: 14px;
-      background: #fafaff;
+      background: #fff;
     }
 
     .submission h3 {
       margin: 0 0 10px;
-      font-size: 17px;
+      font-size: 18px;
     }
 
     .submission p {
@@ -183,10 +216,11 @@
     }
 
     .questions-box {
-      margin-top: 14px;
+      margin-top: 12px;
       padding: 14px;
-      border-radius: 12px;
-      background: #f0efff;
+      border-radius: 4px;
+      background: #f1f3ff;
+      border-left: 3px solid #244be8;
       line-height: 1.6;
       font-size: 14px;
       white-space: pre-wrap;
@@ -195,17 +229,17 @@
 
     .result-box {
       margin-top: 12px;
-      padding: 13px;
-      border-radius: 12px;
-      background: #e8f8ed;
-      color: #20743a;
-      font-weight: bold;
+      padding: 14px;
+      border-radius: 4px;
+      background: #f5dc35;
+      color: #171717;
+      font-weight: 800;
       font-size: 14px;
     }
 
     .evaluation-title {
       margin-top: 18px;
-      font-weight: bold;
+      font-weight: 800;
       font-size: 14px;
     }
 
@@ -214,24 +248,27 @@
     }
 
     .result-understood {
-      background: #258747;
+      background: #176b3a;
     }
 
     .result-partial {
-      background: #d99a22;
+      background: #e2b51c;
+      color: #171717;
     }
 
     .result-needs-help {
-      background: #c94b4b;
+      background: #c83b35;
     }
 
-    .hidden { display: none !important; }
+    .hidden {
+      display: none !important;
+    }
 
     #photoModal {
       position: fixed;
       inset: 0;
       z-index: 1000;
-      background: rgba(0,0,0,0.88);
+      background: rgba(0, 0, 0, 0.92);
       padding: 20px;
       display: flex;
       flex-direction: column;
@@ -243,14 +280,14 @@
       max-width: 100%;
       max-height: 75vh;
       object-fit: contain;
-      border-radius: 10px;
+      border-radius: 4px;
       background: white;
     }
 
     #closePhoto {
       max-width: 200px;
       background: white;
-      color: #24243a;
+      color: #171717;
     }
 
     #photoStatus {
@@ -265,11 +302,10 @@
 <div class="container">
 
   <div class="header">
-    <div class="icon">📚</div>
+    <div class="header-label">Понимание важнее ответа</div>
     <h1 id="pageTitle">Домашние задания</h1>
     <div class="subtitle" id="pageSubtitle">
-      Отправьте фотографию задания,<br>
-      чтобы проверить понимание ребёнка.
+      Отправьте фотографию задания, чтобы проверить понимание ребёнка.
     </div>
   </div>
 
@@ -313,10 +349,10 @@
       <label>Фотография задания</label>
 
       <label class="upload" for="photo">
-        <span>📷</span>
-        Нажмите, чтобы выбрать фото
-        <br>
-        <small>Можно сфотографировать задание или выбрать снимок из галереи</small>
+        Нажмите, чтобы выбрать фотографию
+        <small>
+          Можно сфотографировать задание или выбрать снимок из галереи
+        </small>
       </label>
 
       <input type="file" id="photo" accept="image/*" required>
@@ -343,7 +379,6 @@
       <div id="parentSubmissionsMessage" class="subtitle"></div>
       <div id="parentSubmissionsList"></div>
     </div>
-
   </div>
 
   <div class="card hidden" id="adminPanel">
@@ -373,7 +408,7 @@
   </div>
 
   <div class="note" id="parentNote">
-    Цель проверки — понять, как ребёнок рассуждает<br>
+    Цель проверки — понять, как ребёнок рассуждает
     и самостоятельно решает задачи.
   </div>
 
@@ -431,9 +466,9 @@
   }
 
   const resultNames = {
-    understood: '🟢 Понял',
-    partial: '🟡 Частично понял',
-    needs_help: '🔴 Пока не понял'
+    understood: 'Понял',
+    partial: 'Частично понял',
+    needs_help: 'Пока не понял'
   };
 
   function showParentMode() {
@@ -764,7 +799,7 @@
               }
 
               answerMessage.textContent = 'Ответы успешно отправлены!';
-              answerMessage.style.color = '#20743a';
+              answerMessage.style.color = '#17612b';
               saveButton.textContent = 'Обновить ответы';
 
               status.textContent = 'Статус: Ответы отправлены';
@@ -846,13 +881,19 @@
     await loadParentSubmissions();
   }
 
-  async function saveUnderstandingResult(submissionId, result, buttons, resultMessage, statusElement) {
+  async function saveUnderstandingResult(
+    submissionId,
+    result,
+    buttons,
+    resultMessage,
+    statusElement
+  ) {
     buttons.forEach((button) => {
       button.disabled = true;
     });
 
     resultMessage.textContent = 'Сохраняем результат...';
-    resultMessage.style.color = '#77778d';
+    resultMessage.style.color = '#77756e';
 
     try {
       const response = await fetch('/api/admin-save-result', {
@@ -885,7 +926,7 @@
 
       resultMessage.textContent =
         'Результат сохранён: ' + resultNames[result];
-      resultMessage.style.color = '#20743a';
+      resultMessage.style.color = '#17612b';
 
       statusElement.textContent = 'Статус: Завершено';
 
@@ -1046,7 +1087,7 @@
             }
 
             questionsMessage.textContent = 'Вопросы сохранены.';
-            questionsMessage.style.color = '#20743a';
+            questionsMessage.style.color = '#17612b';
 
           } catch (error) {
             questionsMessage.textContent = 'Ошибка: ' + error.message;
@@ -1057,7 +1098,6 @@
           saveQuestionsButton.textContent = 'Сохранить вопросы';
         });
 
-        // Оценка понимания появляется только после отправки ответов родителем.
         if (item.parent_answers) {
           const evaluationTitle = document.createElement('p');
           evaluationTitle.className = 'evaluation-title';
@@ -1072,7 +1112,7 @@
             resultMessage.textContent =
               'Текущий результат: ' +
               resultNames[item.understanding_result];
-            resultMessage.style.color = '#20743a';
+            resultMessage.style.color = '#17612b';
           } else {
             resultMessage.textContent =
               'Выбери один из трёх вариантов оценки.';
@@ -1084,19 +1124,19 @@
           understoodButton.type = 'button';
           understoodButton.className =
             'result-button result-understood';
-          understoodButton.textContent = '🟢 Понял';
+          understoodButton.textContent = 'Понял';
 
           const partialButton = document.createElement('button');
           partialButton.type = 'button';
           partialButton.className =
             'result-button result-partial';
-          partialButton.textContent = '🟡 Частично понял';
+          partialButton.textContent = 'Частично понял';
 
           const needsHelpButton = document.createElement('button');
           needsHelpButton.type = 'button';
           needsHelpButton.className =
             'result-button result-needs-help';
-          needsHelpButton.textContent = '🔴 Пока не понял';
+          needsHelpButton.textContent = 'Пока не понял';
 
           resultButtons.push(
             understoodButton,
