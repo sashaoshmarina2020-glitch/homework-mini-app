@@ -1,4 +1,4 @@
-```javascript
+
 const crypto = require('crypto');
 
 const SUPABASE_URL = process.env.SUPABASE_URL;
@@ -180,4 +180,4 @@ module.exports = async (req, res) => {
     });
   }
 };
-```
+
