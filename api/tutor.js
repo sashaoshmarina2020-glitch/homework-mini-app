@@ -295,11 +295,11 @@ module.exports = async function handler(req, res) {
 
       const [ordersResponse, questionsResponse] = await Promise.all([
         fetch(
-          `${SUPABASE_URL}/rest/v1/tutor_orders?parent_id=eq.${parentId}&select=id,question_count,status,created_at,confirmed_at&order=created_at.desc`,
+          `${SUPABASE_URL}/rest/v1/tutor_orders?parent_id=eq.${parentId}&select=id,question_count,status,created_at&order=created_at.desc`,
           { headers: supabaseHeaders() }
         ),
         fetch(
-          `${SUPABASE_URL}/rest/v1/tutor_questions?parent_id=eq.${parentId}&select=id,question,photo_path,answer,status,created_at,answered_at&order=created_at.desc`,
+          `${SUPABASE_URL}/rest/v1/tutor_questions?parent_id=eq.${parentId}&select=id,question,photo_path,answer,status,created_at&order=created_at.desc`,
           { headers: supabaseHeaders() }
         )
       ]);
@@ -407,7 +407,7 @@ module.exports = async function handler(req, res) {
     // 4. Администратор получает список заявок
     if (action === 'admin-orders') {
       const response = await fetch(
-        `${SUPABASE_URL}/rest/v1/tutor_orders?select=id,parent_id,question_count,status,created_at,confirmed_at,parents(telegram_id)&order=created_at.desc`,
+        `${SUPABASE_URL}/rest/v1/tutor_orders?select=id,parent_id,question_count,status,created_at,parents(telegram_id)&order=created_at.desc`,
         { headers: supabaseHeaders() }
       );
 
@@ -442,8 +442,7 @@ module.exports = async function handler(req, res) {
             Prefer: 'return=representation'
           }),
           body: JSON.stringify({
-            status: 'paid',
-            confirmed_at: new Date().toISOString()
+            status: 'paid'
           })
         }
       );
@@ -472,7 +471,7 @@ module.exports = async function handler(req, res) {
     // 6. Администратор получает вопросы родителей
     if (action === 'admin-questions') {
       const response = await fetch(
-        `${SUPABASE_URL}/rest/v1/tutor_questions?select=id,parent_id,question,photo_path,answer,status,created_at,answered_at,parents(telegram_id)&order=created_at.desc`,
+        `${SUPABASE_URL}/rest/v1/tutor_questions?select=id,parent_id,question,photo_path,answer,status,created_at,parents(telegram_id)&order=created_at.desc`,
         { headers: supabaseHeaders() }
       );
 
@@ -531,8 +530,7 @@ module.exports = async function handler(req, res) {
           }),
           body: JSON.stringify({
             answer: answerText,
-            status: 'answered',
-            answered_at: new Date().toISOString()
+            status: 'answered'
           })
         }
       );
