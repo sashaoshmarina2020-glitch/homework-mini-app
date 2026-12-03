@@ -817,6 +817,22 @@
       background: rgba(255,235,235,.85) !important;
     }
 
+
+    /* Помощник по математике */
+    .tutor-nav { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:5px; }
+    .tutor-package-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:9px; margin-top:12px; }
+    .tutor-package { min-height:82px; margin:0; padding:12px 5px; border-radius:17px !important; }
+    .tutor-package strong { display:block; font-size:22px; }
+    .tutor-package span { display:block; margin-top:3px; font-size:11px; }
+    .tutor-package.selected { outline:3px solid rgba(23,72,168,.22); background:#e9efff !important; color:#173b87 !important; }
+    .tutor-history-item, .admin-tutor-item { padding:15px; margin-top:12px; border-radius:18px; background:rgba(255,255,255,.62); border:1px solid rgba(255,255,255,.95); }
+    .tutor-history-item p, .admin-tutor-item p { white-space:pre-wrap; overflow-wrap:anywhere; font-size:14px; line-height:1.5; }
+    .tutor-photo-preview { display:block; max-width:100%; max-height:190px; object-fit:contain; border-radius:14px; margin-top:10px; }
+    .tutor-answer { padding:13px; margin-top:10px; border-radius:14px; background:rgba(232,242,255,.8); white-space:pre-wrap; overflow-wrap:anywhere; color:#243b60; }
+    .admin-tutor-actions { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+    .admin-tutor-actions button { margin-top:10px; }
+    @media(max-width:390px) { .tutor-nav { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+
   </style>
 </head>
 <body>
@@ -894,7 +910,35 @@
             <button type="button" class="active" data-cabinet="tasks">Мои задания</button>
             <button type="button" data-cabinet="analytics">Аналитика</button>
             <button type="button" data-cabinet="account">Мой аккаунт</button>
+            <button type="button" data-cabinet="tutor">Помощник</button>
           </nav>
+
+          <section id="tutorScreen" class="cabinet-panel hidden">
+            <h3>Помощник по математике</h3>
+            <p class="subtitle">Задайте вопрос по математике. Можно приложить фотографию задания.</p>
+            <div class="analytics-total"><strong id="tutorRemaining">—</strong><span>Осталось вопросов</span></div>
+            <label for="tutorQuestion">Ваш вопрос</label>
+            <textarea id="tutorQuestion" maxlength="5000" placeholder="Напишите, что нужно объяснить..."></textarea>
+            <label for="tutorPhoto">Фотография задания (необязательно)</label>
+            <input id="tutorPhoto" type="file" accept="image/jpeg,image/png,image/webp">
+            <img id="tutorPhotoPreview" class="tutor-photo-preview hidden" alt="Фото для вопроса">
+            <button type="button" id="tutorAskButton">Отправить вопрос</button>
+            <div id="tutorMessage" class="inline-message"></div>
+            <div class="divider"></div>
+            <h3>Пакеты вопросов</h3>
+            <p class="subtitle">Выберите пакет. После заявки администратор сообщит порядок оплаты и подтвердит её вручную.</p>
+            <div class="tutor-package-grid">
+              <button type="button" class="tutor-package" data-package="3"><strong>3</strong><span>вопроса</span></button>
+              <button type="button" class="tutor-package" data-package="5"><strong>5</strong><span>вопросов</span></button>
+              <button type="button" class="tutor-package" data-package="10"><strong>10</strong><span>вопросов</span></button>
+            </div>
+            <button type="button" id="tutorOrderButton" disabled>Оформить заявку на пакет</button>
+            <div id="tutorOrderMessage" class="inline-message"></div>
+            <div class="divider"></div>
+            <h3>История вопросов</h3>
+            <button type="button" class="secondary" id="tutorRefreshButton">Обновить историю</button>
+            <div id="tutorHistory"></div>
+          </section>
 
           <section id="tasksScreen" class="cabinet-panel">
             <h3>Мои задания</h3>
@@ -930,6 +974,14 @@
       <p class="subtitle">Поступившие задания и ответы детей.</p>
       <button type="button" class="mode-switch" id="switchToParentButton">Посмотреть как родитель</button>
       <button type="button" id="refreshButton">Обновить список</button>
+      <div class="divider"></div>
+      <h3>Помощник по математике</h3>
+      <div class="admin-tutor-actions">
+        <button type="button" id="adminTutorOrdersButton">Заявки на пакеты</button>
+        <button type="button" id="adminTutorQuestionsButton">Вопросы родителей</button>
+      </div>
+      <div id="adminTutorMessage" class="subtitle" style="margin-top:12px"></div>
+      <div id="adminTutorList"></div>
       <div id="adminMessage" class="subtitle" style="margin-top:12px"></div>
       <div id="submissionsList"></div>
     </section>
@@ -1013,7 +1065,7 @@
   }
 
   function showCabinetTab(tabName) {
-    const panels = { tasks: tasksScreen, analytics: analyticsScreen, account: accountScreen };
+    const panels = { tasks: tasksScreen, analytics: analyticsScreen, account: accountScreen, tutor: document.getElementById('tutorScreen') };
     Object.entries(panels).forEach(([name, element]) => {
       element.classList.toggle('hidden', name !== tabName);
     });
@@ -1023,6 +1075,7 @@
     if (tabName === 'analytics') renderAnalytics();
     if (tabName === 'account') renderAccount();
     if (tabName === 'tasks') loadParentSubmissions();
+    if (tabName === 'tutor') loadTutorHistory();
   }
 
   function showParentMode() {
@@ -1412,6 +1465,257 @@
     selectedAnalyticsChild = analyticsChildSelect.value;
     renderAnalytics();
   });
+
+  // Помощник по математике: все действия выполняются через единый /api/tutor.
+  let selectedTutorPackage = 0;
+  let selectedTutorPhoto = null;
+
+  async function tutorRequest(action, extra = {}) {
+    if (!tg || !tg.initData) throw new Error('Откройте приложение через Telegram-бота.');
+    const response = await fetch('/api/tutor', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action, initData: tg.initData, ...extra })
+    });
+    const raw = await response.text();
+    let data;
+    try { data = JSON.parse(raw); }
+    catch { throw new Error('Сервер вернул неожиданный ответ. HTTP ' + response.status); }
+    if (!response.ok) throw new Error(data.error || 'Не удалось выполнить запрос');
+    return data;
+  }
+
+  function setTutorMessage(element, text, type = '') {
+    element.textContent = text;
+    element.className = 'inline-message' + (type ? ' ' + type : '');
+  }
+
+  const tutorPhotoInput = document.getElementById('tutorPhoto');
+  tutorPhotoInput.addEventListener('change', () => {
+    selectedTutorPhoto = tutorPhotoInput.files?.[0] || null;
+    const preview = document.getElementById('tutorPhotoPreview');
+    if (!selectedTutorPhoto) {
+      preview.classList.add('hidden');
+      preview.removeAttribute('src');
+      return;
+    }
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(selectedTutorPhoto.type)) {
+      selectedTutorPhoto = null;
+      tutorPhotoInput.value = '';
+      preview.classList.add('hidden');
+      setTutorMessage(document.getElementById('tutorMessage'), 'Поддерживаются JPEG, PNG и WebP.', 'error');
+      return;
+    }
+    preview.src = URL.createObjectURL(selectedTutorPhoto);
+    preview.classList.remove('hidden');
+    setTutorMessage(document.getElementById('tutorMessage'), 'Фотография выбрана.');
+  });
+
+  document.querySelectorAll('[data-package]').forEach(button => {
+    button.addEventListener('click', () => {
+      selectedTutorPackage = Number(button.dataset.package);
+      document.querySelectorAll('[data-package]').forEach(item => item.classList.toggle('selected', item === button));
+      document.getElementById('tutorOrderButton').disabled = false;
+    });
+  });
+
+  document.getElementById('tutorOrderButton').addEventListener('click', async () => {
+    const button = document.getElementById('tutorOrderButton');
+    const message = document.getElementById('tutorOrderMessage');
+    if (![3, 5, 10].includes(selectedTutorPackage)) return;
+    button.disabled = true;
+    button.textContent = 'Создаём заявку...';
+    try {
+      const result = await tutorRequest('create-order', { questionCount: selectedTutorPackage });
+      setTutorMessage(message, 'Заявка на ' + selectedTutorPackage + ' вопросов создана. Ожидает подтверждения оплаты.', 'success');
+      await loadTutorHistory();
+    } catch (error) {
+      setTutorMessage(message, error.message, 'error');
+    } finally {
+      button.textContent = 'Оформить заявку на пакет';
+      button.disabled = !selectedTutorPackage;
+    }
+  });
+
+  document.getElementById('tutorAskButton').addEventListener('click', async () => {
+    const button = document.getElementById('tutorAskButton');
+    const message = document.getElementById('tutorMessage');
+    const question = document.getElementById('tutorQuestion').value.trim();
+    if (!question) return setTutorMessage(message, 'Сначала напишите вопрос.', 'error');
+    button.disabled = true;
+    button.textContent = 'Отправляем...';
+    try {
+      const payload = { question };
+      if (selectedTutorPhoto) {
+        const photoBase64 = await compressPhoto(selectedTutorPhoto);
+        payload.photoBase64 = photoBase64;
+        payload.photoType = 'image/jpeg';
+      }
+      await tutorRequest('ask', payload);
+      document.getElementById('tutorQuestion').value = '';
+      tutorPhotoInput.value = '';
+      selectedTutorPhoto = null;
+      document.getElementById('tutorPhotoPreview').classList.add('hidden');
+      setTutorMessage(message, 'Вопрос отправлен. Ответ появится в истории после обработки.', 'success');
+      await loadTutorHistory();
+    } catch (error) {
+      setTutorMessage(message, error.message, 'error');
+    } finally {
+      button.disabled = false;
+      button.textContent = 'Отправить вопрос';
+    }
+  });
+
+  async function loadTutorHistory() {
+    const list = document.getElementById('tutorHistory');
+    const remaining = document.getElementById('tutorRemaining');
+    list.replaceChildren();
+    list.innerHTML = '<div class="empty-state">Загружаем историю...</div>';
+    try {
+      const data = await tutorRequest('history');
+      remaining.textContent = String(data.remainingQuestions ?? 0);
+      list.replaceChildren();
+      if (!data.questions?.length) {
+        list.innerHTML = '<div class="empty-state">Пока вопросов нет. Отправьте первый вопрос выше.</div>';
+      } else {
+        data.questions.forEach(item => {
+          const card = document.createElement('article');
+          card.className = 'tutor-history-item';
+          const status = document.createElement('span');
+          status.className = 'status-pill';
+          status.textContent = item.status === 'answered' ? 'Ответ готов' : 'Ожидает ответа';
+          card.appendChild(status);
+          const question = document.createElement('p');
+          question.textContent = item.question || '';
+          card.appendChild(question);
+          if (item.photoUrl) {
+            const photo = document.createElement('img');
+            photo.className = 'tutor-photo-preview';
+            photo.src = item.photoUrl;
+            photo.alt = 'Фотография задания';
+            card.appendChild(photo);
+          }
+          if (item.answer) {
+            const answer = document.createElement('div');
+            answer.className = 'tutor-answer';
+            answer.textContent = item.answer;
+            card.appendChild(answer);
+          }
+          list.appendChild(card);
+        });
+      }
+      if (data.orders?.length) {
+        const heading = document.createElement('h3');
+        heading.style.marginTop = '18px';
+        heading.textContent = 'Мои заявки';
+        list.appendChild(heading);
+        data.orders.forEach(order => {
+          const item = document.createElement('div');
+          item.className = 'empty-state';
+          item.textContent = 'Пакет: ' + order.question_count + ' вопросов · ' + (order.status === 'paid' ? 'Оплачен и активирован' : 'Ожидает подтверждения оплаты');
+          list.appendChild(item);
+        });
+      }
+    } catch (error) {
+      remaining.textContent = '—';
+      list.innerHTML = '';
+      const item = document.createElement('div');
+      item.className = 'empty-state';
+      item.textContent = 'Не удалось загрузить историю: ' + error.message;
+      list.appendChild(item);
+    }
+  }
+
+  document.getElementById('tutorRefreshButton').addEventListener('click', loadTutorHistory);
+
+  async function loadAdminTutorOrders() {
+    const list = document.getElementById('adminTutorList');
+    const message = document.getElementById('adminTutorMessage');
+    list.replaceChildren();
+    message.textContent = 'Загружаем заявки...';
+    try {
+      const data = await tutorRequest('admin-orders');
+      message.textContent = 'Всего заявок: ' + (data.orders || []).length;
+      if (!data.orders?.length) message.textContent = 'Заявок пока нет.';
+      (data.orders || []).forEach(order => {
+        const card = document.createElement('article');
+        card.className = 'admin-tutor-item';
+        const title = document.createElement('strong');
+        title.textContent = 'Пакет: ' + order.question_count + ' вопросов';
+        card.appendChild(title);
+        const info = document.createElement('p');
+        info.textContent = 'Telegram ID родителя: ' + (order.parents?.telegram_id || 'не указан') + '\nСтатус: ' + (order.status === 'paid' ? 'Оплачен' : 'Ожидает оплаты');
+        card.appendChild(info);
+        if (order.status === 'pending') {
+          const confirm = document.createElement('button');
+          confirm.type = 'button';
+          confirm.textContent = 'Подтвердить оплату';
+          confirm.addEventListener('click', async () => {
+            confirm.disabled = true;
+            try {
+              await tutorRequest('confirm-order', { orderId: order.id });
+              await loadAdminTutorOrders();
+            } catch (error) {
+              message.textContent = 'Ошибка: ' + error.message;
+              confirm.disabled = false;
+            }
+          });
+          card.appendChild(confirm);
+        }
+        list.appendChild(card);
+      });
+    } catch (error) { message.textContent = 'Ошибка: ' + error.message; }
+  }
+
+  async function loadAdminTutorQuestions() {
+    const list = document.getElementById('adminTutorList');
+    const message = document.getElementById('adminTutorMessage');
+    list.replaceChildren();
+    message.textContent = 'Загружаем вопросы...';
+    try {
+      const data = await tutorRequest('admin-questions');
+      message.textContent = 'Всего вопросов: ' + (data.questions || []).length;
+      if (!data.questions?.length) message.textContent = 'Вопросов пока нет.';
+      (data.questions || []).forEach(item => {
+        const card = document.createElement('article');
+        card.className = 'admin-tutor-item';
+        const question = document.createElement('p');
+        question.textContent = item.question || '';
+        card.appendChild(question);
+        if (item.photoUrl) {
+          const photo = document.createElement('img');
+          photo.className = 'tutor-photo-preview';
+          photo.src = item.photoUrl;
+          photo.alt = 'Фотография задания';
+          card.appendChild(photo);
+        }
+        const answerInput = document.createElement('textarea');
+        answerInput.rows = 4;
+        answerInput.placeholder = 'Напишите ответ родителю...';
+        answerInput.value = item.answer || '';
+        card.appendChild(answerInput);
+        const save = document.createElement('button');
+        save.type = 'button';
+        save.textContent = item.status === 'answered' ? 'Обновить ответ' : 'Отправить ответ';
+        save.addEventListener('click', async () => {
+          if (!answerInput.value.trim()) return;
+          save.disabled = true;
+          try {
+            await tutorRequest('admin-answer', { questionId: item.id, answer: answerInput.value.trim() });
+            save.textContent = 'Ответ сохранён';
+          } catch (error) {
+            message.textContent = 'Ошибка: ' + error.message;
+            save.disabled = false;
+          }
+        });
+        card.appendChild(save);
+        list.appendChild(card);
+      });
+    } catch (error) { message.textContent = 'Ошибка: ' + error.message; }
+  }
+
+  document.getElementById('adminTutorOrdersButton').addEventListener('click', loadAdminTutorOrders);
+  document.getElementById('adminTutorQuestionsButton').addEventListener('click', loadAdminTutorQuestions);
 
   async function checkAdmin() {
     if (!tg || !tg.initData) {
