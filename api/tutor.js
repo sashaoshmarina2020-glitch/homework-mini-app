@@ -110,6 +110,33 @@ async function createSignedPhotoUrl(photoPath) {
     : `${SUPABASE_URL}/storage/v1${data.signedURL}`;
 }
 
+function isValidUuid(value) {
+  return (
+    typeof value === 'string' &&
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value)
+  );
+}
+
+async function checkAdmin(user) {
+  if (!ADMIN_TELEGRAM_ID) {
+    return {
+      ok: false,
+      status: 500,
+      error: 'Не настроен ADMIN_TELEGRAM_ID'
+    };
+  }
+
+  if (String(user.id) !== String(ADMIN_TELEGRAM_ID)) {
+    return {
+      ok: false,
+      status: 403,
+      error: 'Доступ запрещён'
+    };
+  }
+
+  return { ok: true };
+}
+
 module.exports = async function handler(req, res) {
   if (req.method !== 'POST') {
     return send(res, 405, {
@@ -131,7 +158,9 @@ module.exports = async function handler(req, res) {
       questionCount,
       photoBase64,
       photoType,
-      orderId
+      orderId,
+      questionId,
+      answer
     } = req.body || {};
 
     const user = verifyTelegram(initData);
@@ -142,7 +171,7 @@ module.exports = async function handler(req, res) {
       });
     }
 
-    // 1. Родитель отправляет вопрос репетитору
+    // 1. Родитель отправляет вопрос помощнику
     if (action === 'ask') {
       const text = String(question || '').trim();
 
@@ -358,19 +387,19 @@ module.exports = async function handler(req, res) {
     }
 
     // Административные действия
-    if (
-      action === 'admin-orders' ||
-      action === 'confirm-order'
-    ) {
-      if (!ADMIN_TELEGRAM_ID) {
-        return send(res, 500, {
-          error: 'Не настроен ADMIN_TELEGRAM_ID'
-        });
-      }
+    const adminActions = [
+      'admin-orders',
+      'confirm-order',
+      'admin-questions',
+      'admin-answer'
+    ];
 
-      if (String(user.id) !== String(ADMIN_TELEGRAM_ID)) {
-        return send(res, 403, {
-          error: 'Доступ запрещён'
+    if (adminActions.includes(action)) {
+      const adminCheck = await checkAdmin(user);
+
+      if (!adminCheck.ok) {
+        return send(res, adminCheck.status, {
+          error: adminCheck.error
         });
       }
     }
@@ -398,10 +427,7 @@ module.exports = async function handler(req, res) {
 
     // 5. Администратор подтверждает оплату
     if (action === 'confirm-order') {
-      if (
-        typeof orderId !== 'string' ||
-        !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(orderId)
-      ) {
+      if (!isValidUuid(orderId)) {
         return send(res, 400, {
           error: 'Некорректный номер заявки'
         });
@@ -440,6 +466,95 @@ module.exports = async function handler(req, res) {
         success: true,
         message: 'Оплата подтверждена, вопросы начислены',
         order: data[0]
+      });
+    }
+
+    // 6. Администратор получает вопросы родителей
+    if (action === 'admin-questions') {
+      const response = await fetch(
+        `${SUPABASE_URL}/rest/v1/tutor_questions?select=id,parent_id,question,photo_path,answer,status,created_at,answered_at,parents(telegram_id)&order=created_at.desc`,
+        { headers: supabaseHeaders() }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        return send(res, 500, {
+          error: 'Не удалось загрузить вопросы'
+        });
+      }
+
+      const questionsWithPhotos = await Promise.all(
+        data.map(async item => ({
+          ...item,
+          photoUrl: item.photo_path
+            ? await createSignedPhotoUrl(item.photo_path)
+            : null
+        }))
+      );
+
+      return send(res, 200, {
+        success: true,
+        questions: questionsWithPhotos
+      });
+    }
+
+    // 7. Администратор отправляет ответ на вопрос
+    if (action === 'admin-answer') {
+      if (!isValidUuid(questionId)) {
+        return send(res, 400, {
+          error: 'Некорректный номер вопроса'
+        });
+      }
+
+      const answerText = String(answer || '').trim();
+
+      if (!answerText) {
+        return send(res, 400, {
+          error: 'Введите ответ'
+        });
+      }
+
+      if (answerText.length > 10000) {
+        return send(res, 400, {
+          error: 'Ответ слишком длинный'
+        });
+      }
+
+      const response = await fetch(
+        `${SUPABASE_URL}/rest/v1/tutor_questions?id=eq.${encodeURIComponent(questionId)}`,
+        {
+          method: 'PATCH',
+          headers: supabaseHeaders({
+            'Content-Type': 'application/json',
+            Prefer: 'return=representation'
+          }),
+          body: JSON.stringify({
+            answer: answerText,
+            status: 'answered',
+            answered_at: new Date().toISOString()
+          })
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        return send(res, 500, {
+          error: 'Не удалось сохранить ответ'
+        });
+      }
+
+      if (!Array.isArray(data) || data.length === 0) {
+        return send(res, 404, {
+          error: 'Вопрос не найден'
+        });
+      }
+
+      return send(res, 200, {
+        success: true,
+        message: 'Ответ сохранён',
+        question: data[0]
       });
     }
 
