@@ -806,6 +806,16 @@
       -webkit-backdrop-filter: blur(18px);
       backdrop-filter: blur(18px);
     }
+    .delete-submission-button {
+      margin-top: 10px;
+      background: rgba(255,255,255,.48) !important;
+      color: #9b3434 !important;
+      border: 1px solid rgba(174,75,75,.25) !important;
+      box-shadow: none !important;
+    }
+    .delete-submission-button:active {
+      background: rgba(255,235,235,.85) !important;
+    }
 
   </style>
 </head>
@@ -1183,6 +1193,41 @@
         status.innerHTML = '<span class="status-pill"></span>';
         status.querySelector('.status-pill').textContent = statusNames[item.status] || item.status || 'Статус не указан';
         card.appendChild(status);
+
+        const deleteButton = document.createElement('button');
+        deleteButton.type = 'button';
+        deleteButton.className = 'delete-submission-button';
+        deleteButton.textContent = 'Удалить задание';
+        deleteButton.addEventListener('click', async () => {
+          const confirmed = window.confirm('Удалить это задание? Отменить действие будет нельзя.');
+          if (!confirmed) return;
+
+          deleteButton.disabled = true;
+          deleteButton.textContent = 'Удаляем...';
+          try {
+            const deleteResponse = await fetch('/api/parent-delete-submission', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ initData: tg.initData, submissionId: item.id })
+            });
+            const rawDeleteResult = await deleteResponse.text();
+            let deleteResult;
+            try { deleteResult = JSON.parse(rawDeleteResult); }
+            catch { throw new Error('Сервер вернул неожиданный ответ. HTTP ' + deleteResponse.status); }
+            if (!deleteResponse.ok) {
+              throw new Error(deleteResult.error || 'Не удалось удалить задание');
+            }
+            await loadParentSubmissions();
+            if (deleteResult.photoCleanupWarning) {
+              parentSubmissionsMessage.textContent = 'Задание удалено. Не удалось удалить фотографию из хранилища.';
+            }
+          } catch (error) {
+            parentSubmissionsMessage.textContent = 'Не удалось удалить задание: ' + error.message;
+            deleteButton.disabled = false;
+            deleteButton.textContent = 'Удалить задание';
+          }
+        });
+        card.appendChild(deleteButton);
 
         if (item.guiding_questions) {
           const qTitle = document.createElement('p');
