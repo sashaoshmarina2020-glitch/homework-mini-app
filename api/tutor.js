@@ -372,11 +372,49 @@ module.exports = async function handler(req, res) {
         }
       );
 
-      const data = await response.json();
+      const responseText = await response.text();
+      let data = null;
+
+      try {
+        data = responseText ? JSON.parse(responseText) : null;
+      } catch {
+        data = null;
+      }
 
       if (!response.ok) {
+        // Возвращаем безопасную диагностику Supabase без URL и секретных ключей.
+        let details = 'Supabase не вернул подробности ошибки';
+
+        if (data && typeof data === 'object') {
+          details =
+            data.message ||
+            data.details ||
+            data.hint ||
+            data.code ||
+            details;
+        } else if (responseText) {
+          details = responseText.slice(0, 500);
+        }
+
+        console.error('create-order Supabase error:', {
+          status: response.status,
+          details
+        });
+
+        return send(res, response.status >= 400 ? response.status : 500, {
+          error: 'Не удалось создать заявку',
+          details
+        });
+      }
+
+      if (!Array.isArray(data) || !data[0]) {
+        console.error('create-order returned unexpected response:', {
+          status: response.status,
+          responseReceived: Boolean(responseText)
+        });
+
         return send(res, 500, {
-          error: 'Не удалось создать заявку'
+          error: 'Заявка не создана: Supabase вернул неожиданный ответ'
         });
       }
 
