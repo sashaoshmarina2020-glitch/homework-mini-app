@@ -66,22 +66,77 @@ function supabaseHeaders(extra = {}) {
 }
 
 async function getParentId(telegramId) {
-  const response = await fetch(
-    `${SUPABASE_URL}/rest/v1/parents?telegram_id=eq.${encodeURIComponent(telegramId)}&select=id`,
-    { headers: supabaseHeaders() }
+  const baseUrl = SUPABASE_URL.replace(/\/$/, '');
+  const lookupUrl =
+    `${baseUrl}/rest/v1/parents?telegram_id=eq.${encodeURIComponent(String(telegramId))}&select=id`;
+
+  // Сначала ищем уже зарегистрированного родителя.
+  const lookupResponse = await fetch(lookupUrl, {
+    headers: supabaseHeaders()
+  });
+
+  if (!lookupResponse.ok) {
+    throw new Error('Не удалось проверить аккаунт родителя');
+  }
+
+  const parents = await lookupResponse.json();
+
+  if (Array.isArray(parents) && parents.length > 0) {
+    return parents[0].id;
+  }
+
+  // Если родителя ещё нет, создаём запись автоматически.
+  const createResponse = await fetch(
+    `${baseUrl}/rest/v1/parents`,
+    {
+      method: 'POST',
+      headers: supabaseHeaders({
+        'Content-Type': 'application/json',
+        Prefer: 'return=representation'
+      }),
+      body: JSON.stringify({
+        telegram_id: String(telegramId)
+      })
+    }
   );
 
-  if (!response.ok) {
-    throw new Error('Не удалось найти аккаунт родителя');
+  const responseText = await createResponse.text();
+  let createdParents = null;
+
+  try {
+    createdParents = responseText ? JSON.parse(responseText) : null;
+  } catch {
+    createdParents = null;
   }
 
-  const parents = await response.json();
-
-  if (!parents.length) {
-    throw new Error('Аккаунт родителя не найден');
+  if (
+    createResponse.ok &&
+    Array.isArray(createdParents) &&
+    createdParents[0]?.id
+  ) {
+    return createdParents[0].id;
   }
 
-  return parents[0].id;
+  // Если два запроса одновременно создавали одного родителя,
+  // повторно ищем запись: возможно, её уже успел создать другой запрос.
+  const retryResponse = await fetch(lookupUrl, {
+    headers: supabaseHeaders()
+  });
+
+  if (retryResponse.ok) {
+    const retryParents = await retryResponse.json();
+
+    if (Array.isArray(retryParents) && retryParents[0]?.id) {
+      return retryParents[0].id;
+    }
+  }
+
+  console.error('Не удалось создать аккаунт родителя:', {
+    status: createResponse.status,
+    response: responseText.slice(0, 300)
+  });
+
+  throw new Error('Не удалось создать аккаунт родителя');
 }
 
 async function createSignedPhotoUrl(photoPath) {
